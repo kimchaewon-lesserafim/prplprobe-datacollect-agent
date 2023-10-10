@@ -1,0 +1,12 @@
+.vscode
+output
+openwrt
+yocto
+CMakeCache.txt
+CMakeFiles
+cmake_install.cmake
+Makefile
+prplprobe-agent
+.ninja_deps
+.ninja_log
+build.ninja
