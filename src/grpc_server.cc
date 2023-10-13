@@ -64,6 +64,8 @@
     Manage GRPC server run and calls
  */
 
+#include <condition_variable>
+
 #include <grpcpp/grpcpp.h>
 #include <grpcpp/ext/proto_server_reflection_plugin.h>
 #include <grpcpp/security/server_credentials.h>
@@ -116,6 +118,7 @@ class AgentManagerServiceImplementation final : public AgentManager::Service
             if (event.kpiname() == "DeviceInfo") {
                 SAH_TRACEZ_INFO(ME, "DeviceInfo received");
                 store_deviceinfo(event);
+                m_cv.notify_all();
             }
             else {
                 CloudEvent *cloud_event = cloud_event_batch->add_events();
@@ -152,7 +155,7 @@ class AgentManagerServiceImplementation final : public AgentManager::Service
     }
 
     Status configureBackend(ServerContext *context UNUSED, const BackendConfiguration *request, Result *reply)override {
-        SAH_TRACEZ_INFO("debug","Request received:\n%s", request->DebugString().c_str());
+        SAH_TRACEZ_INFO("debug", "Request received:\n%s", request->DebugString().c_str());
         bool ret = ConfigureBackend(request);
 
         reply->set_error_code(ret ? 0 : 3);
@@ -237,6 +240,19 @@ class AgentManagerServiceImplementation final : public AgentManager::Service
         setSahTrace(*request);
         return Status::OK;
     }
+
+    Status waitDeviceInfo(ServerContext *context UNUSED, const google::protobuf::Empty *request UNUSED, google::protobuf::Empty *reply UNUSED) override {
+        if (get_serial_number().empty()) {
+            unique_lock<mutex> lock(m_mutex);
+            m_cv.wait(lock, [this] {
+                return !get_serial_number().empty();
+            });
+        }
+        return Status::OK;
+    }
+
+    mutex m_mutex;
+    condition_variable m_cv;
 };
 
 // service EventManager

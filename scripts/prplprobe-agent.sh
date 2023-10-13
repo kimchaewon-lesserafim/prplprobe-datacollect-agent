@@ -5,7 +5,7 @@
 ulimit -c ${ULIMIT_CONFIGURATION:-0}
 
 start() {
-    /usr/lib/prplprobe/agent/prplprobe-agent &
+    /usr/lib/prplprobe/agent/prplprobe-agent
 }
 
 stop() {

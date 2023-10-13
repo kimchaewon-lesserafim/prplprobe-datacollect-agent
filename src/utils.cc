@@ -70,7 +70,8 @@ string encode64(const string& input) {
     encoded.reserve(((input.size() + 2) / 3) * 4);
 
     for (size_t i = 0; i < input.size(); i += 3) {
-        unsigned int three_bytes = (input[i] << 16) + ((i + 1 < input.size()) ? (input[i + 1] << 8) : 0) + ((i + 2 < input.size()) ? input[i + 2] : 0);
+        uint32_t three_bytes = (static_cast<uint8_t>(input[i]) << 16) + ((i + 1 < input.size()) ? (static_cast<uint8_t>(input[i + 1]) << 8) : 0) + ((i + 2 < input.size()) ? static_cast<uint8_t>(input[i + 2]) : 0);
+
         encoded.push_back(base64_chars[(three_bytes >> 18) & 63]);
         encoded.push_back(base64_chars[(three_bytes >> 12) & 63]);
         encoded.push_back((i + 1 < input.size()) ? base64_chars[(three_bytes >> 6) & 63] : '=');
