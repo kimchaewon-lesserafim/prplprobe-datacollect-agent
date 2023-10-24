@@ -31,6 +31,8 @@ target_include_directories(prplprobe-agent PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/i
 set_target_properties(prplprobe-agent PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(prplprobe-agent PRIVATE agent_obj)
 
+install(TARGETS prplprobe-agent RUNTIME DESTINATION "usr/lib/prplprobe/agent")
+
 # test
 if(COVERAGE)
     set(SRCDIR ${CMAKE_CURRENT_SOURCE_DIR}/src)

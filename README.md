@@ -1,183 +1,257 @@
-# agent
+# Prplprobe Agent
 
-[TOC]
+Prplprobe is a monitoring system designed to offer key performance indicators (KPIs) about the system (CPU, Memory, Wi-Fi, etc).
+
+## Table of Contents
+
+[[_TOC_]]
 
 ## Introduction
 
-This is the Eyes'ON agent which manage communication with backends and collected data sending.
+`prplprobe-agent` is a service used to process collected KPIs in the following way:
+- Expose a gRPC server used to receive data from collectors (protobuf message)
+- Format it into a CloudEvent message to add device information and meta data
+- Encode this messge in base64
+- Send it to the configured backends (cf [Supported Backends](#supported-backends))
 
-## Building, installing, running and testing
+### Supported Backends
 
-### Docker container
+For now we only support MQTT backends.
 
-You could install all tools needed for testing and developing on your local machine, but it is easier to just use a pre-configured environment. Such an environment is already prepared for you as a docker container.
+There are two kinds of MQTT backedns supported:
+- Standalone: Connection and sending is done in `prplprobe-agent` using mosquittopp library
+- TR-181 (Ambiorix support must be enabled): Conection and sending is done using `publish` RPC exposed on the data model by an MQTT plugin 
 
-### Install Docker Engine
+### Data Processing
 
-Before a container can be used, a container engine is needed. The most common available container engine is `Docker`.
+#### Received Data
 
-How to install the `Docker Engine` depends on the Linux distribution you are using. 
+Data is received by the `prplprobe-agent` using `logEvents` RPC. It takes an `EventList` protobuf message as input which is formatted as the following (JSON display):
 
-- [Get Docker Engine - Community for Ubuntu](https://docs.docker.com/install/linux/docker-ce/ubuntu)
-- [Get Docker Engine - Community for Debian](https://docs.docker.com/install/linux/docker-ce/debian/)
-- [Get Docker Engine - Community for Fedora](https://docs.docker.com/install/linux/docker-ce/fedora/)
-- [Get Docker Engine - Community for CentOS](https://docs.docker.com/install/linux/docker-ce/centos/)
-
-If your distribution is not mentioned in the list above, you can look at this alternative:
-
-- [Install from binaries](https://docs.docker.com/engine/install/binaries/)
-
-Or search on the internet on how to install the docker engine for your distribution.
-
-Please read [Post-installation steps for Linux](https://docs.docker.com/engine/install/linux-postinstall/) after you installed the docker engine.
-
-
-### Fetch Container Image
-
-Once the docker engine is installed you can fetch the `eyeson-prpl` container image. The image can be fetched using the docker command: [docker pull](https://docs.docker.com/engine/reference/commandline/pull/).
-
-Fetch the image:
-
-```shell
-docker pull nexusinternal.rd.softathome.com:5000/figaro/eyeson-prpl:master
+```json
+{
+    "event": [
+        {
+            "kpiname": "Boot",
+            "kpitype": "UpTime",
+            "timestamp": "2023-10-24T18:33:38.319803Z",
+            "event_data" {
+                "@type": "type.googleapis.com/eyeson.kpi.v1.BootUpTime",
+                "timeup": 468280
+            }
+      }
+    ]
+}
 ```
 
-Once you pulled the image, you are ready to set-up your workspace and create your container.
+#### Sent Data
 
-### Building
+Data is sent by the `prplprobe-agent` to the configured backends. It's a `CloudEventBatch` message encoded in base64 which is formatted as the following (JSON display):
 
-#### Building agent
+```json
+{
+    "events": [
+        {
+            "id": "1234-1234-1234",
+            "source": "Boot",
+            "specVersion": "1.0",
+            "type": "Boot.UpTime",
+            "attributes": {
+                "header_version": {},
+                "configuration_wifi_enable": {
+                    "ceBoolean": false
+                },
+                "deviceinfo_cpetype": {
+                    "ceString": "brcm brcm-v8A"
+                },
+                "deviceinfo_timezone": {
+                    "ceString": "UTC"
+                },
+                "kpiname": {
+                    "ceString": "Boot"
+                },
+                "deviceinfo_type": {
+                    "ceString": "HGW"
+                },
+                "configuration_wifi_version": {
+                    "ceInteger": 0
+                },
+                "kpitype": {
+                    "ceString": "UpTime"
+                },
+                "deviceinfo_serialnum": {
+                    "ceString": "SNXXXXXXXXXX"
+                },
+                "dataschema": {
+                    "ceString": "urn:probe:boot_uptime"
+                },
+                "time": {
+                    "ceTimestamp": "2023-10-24T18:33:38.319803Z"
+                },
+                "deviceinfo_firmware": {
+                    "ceString": "0.8.11"
+                },
+                "datacontenttype": {},
+                "deviceinfo_ipaddress": {
+                    "ceString": ""
+                },
+                "configuration_wifi_id": {
+                    "ceInteger": -1
+                },
+                "deviceinfo_macaddress": {
+                    "ceString": ""
+                },
+                "deviceinfo_repo": {
+                    "ceString": "prpl_lan"
+                }
+            },
+            "protoData": {
+                "@type": "type.googleapis.com/kpi.boot.v1.BootUpTime",
+                "timeup": "468280"
+            }
+        }
+    ]
+}
+```
 
-For this tutorial we assume that the workspace directory is called `~/workspace/`
+## Installation
 
-1. Clone the git repository
+### Prerequisites
 
-    To be able to build it, you need the source code. So open the desired target directory and clone the application.
+The follwoing packages are required to build `prplprobe-agent`:
 
-    ```bash
-    cd ~/workspace
-    git clone git@gitlab.com:prpl-foundation/components/prplprobe/prplprobe-agent.git
-    ``` 
+- CMake
 
-2. Launch Container
+### Dependencies
 
-    To simplify docker run command, we use the script run_docker.sh.
-    You can get it here: https://gitlab.com/soft.at.home/sah0352/my_tools/-/blob/main/run_docker.sh
+`prplprobe-agent` relies on the following dependencies:
 
-    Start the docker:
-    ```bash
-    cd /home/$USER/workspace/agent
-    ./run_docker.sh nexusinternal.rd.softathome.com:5000/figaro/eyeson-prpl:master
-    ```
+- Protobuf (https://github.com/protocolbuffers/protobuf)
+- gRPC (https://github.com/grpc/grpc)
+- libsahtrace (https://gitlab.com/prpl-foundation/components/core/libraries/libsahtrace)
+- libprplprobe (https://gitlab.com/prpl-foundation/components/prplprobe/libprplprobe)
+- Mosquitto (https://github.com/eclipse/mosquitto)
 
-    The name of the created container is a random sha1 hash. You can get it using `docker ps` command.
+If you need to have Ambiorix support, the additionnal dependencies are required:
 
-    To test that the container is working correctly execute the following command:
+- libamxrt (https://gitlab.com/prpl-foundation/components/ambiorix/libraries/libamxrt)
 
-    ```bash
-    docker exec -ti <sha1> /bin/bash
-    ```
+### Build from source
 
-    This should open a terminal in your running container. The shared workspace directory should be available.
+1. **Clone the repository**:
 
-    From now, all commands provided should be executed in the container and not on your host system, unless otherwise specified.
+```sh
+git clone https://gitlab.com/prpl-foundation/components/prplprobe/prplprobe-agent.git
+cd prplprobe-agent
+```
 
-3. Build it
+2. **Build the service**
 
-    ```bash
-    cd /home/$USER/workspace/agent
-    make
-    ```
-
-### Installing
-
-#### Using make target install
-
-You can use the install target in the makefile to install the plugin
-
-```bash
-cd /home/$USER/workspace/agent
+```sh
+mkdir build
+cd build
+# Without Ambiorix
+cmake ..
+# With Ambiorix
+cmake .. -DCONFIG_SAH_PRPLPROBE_AGENT_USE_AMX=y
+make
 make install
 ```
 
-#### Using package
+## Documentation
 
-From within the container you can create packages.
+### Prerequisites
 
-```bash
-cd /home/$USER/workspace/agent
-make package
+The follwoing packages are required to build `prplprobe-agent` documentation:
+
+- Doxygen
+- Graphviz
+
+### Build doc
+
+Both protobuf and C++ APIs documentations are generated in the same way:
+
+```sh
+cmake .. -DGEN_DOC=y
+make
+make install
 ```
 
-The packages generated are:
+## Configuration
 
-```
-/home/$USER/workspace/agent/agent-<VERSION>.tar.gz
-/home/$USER/workspace/agent/agent-<VERSION>.deb
-```
+### Build-time configuration
 
-You can copy these packages and extract/install them.
+During the build process, you can customize `prplprobe-agent` by setting specific configuration options to meet your project's requirements. Below are the available build configuration options:
 
-For ubuntu or debian distributions use dpkg:
+- **`CONFIG_SAH_PRPLPROBE_AGENT_USE_AMX`**: This option allows you to enable Ambiorix features within `prplprobe-agent`. Set it to `y` to enable Ambiorix features.
 
-```bash
-sudo dpkg -i /home/$USER/workspace/agent/agent-<VERSION>.deb
-```
+- **`GEN_DOC`**: Enabling this option generates documentation for `prplprobe-agent`. Make sure to set this to `y` to generate documentation during the build process.
 
-### Running
+- **`COVERAGE`**: If you wish to include coverage flags and run tests with coverage analysis, enable this option by setting it to `y`.
 
-#### Running agent
+To configure these options during the build process, you can set them in cmake command directly or use your buildsystem options.
 
-To run agent you can use the init.d script:
-```bash
-/etc/init.d/agent start
-```
+## Run-time Configuration
 
-If you want to run it without the script, you can run the binary directly:
-```bash
-cd /usr/lib/eyeson/agent
-./agent
-```
+`prplprobe-agent` is configured using a JSON-formatted protobuf message in a configuration file. Below is an example of the configuration file structure:
 
-### Testing
-
-#### Run tests
-
-1. Install dependencies
-
-    No extra dependencies are needed for testing the `agent`.
-
-2. Run tests
-
-    You can run the tests by executing the following command.
-    
-    ```bash
-    cd /home/$USER/workspace/agent
-    make test
-    ```
-    
-    This last will run the unit-tests and generate the test coverage reports in one go.
-
-#### Coverage reports
-
-The coverage target will generate coverage reports using [gcov](https://gcc.gnu.org/onlinedocs/gcc/Gcov.html) and [gcovr](https://gcovr.com/en/stable/guide.html).
-
-A summary for each file (*.cc file) is printed in your console after the tests are run.
-A HTML version of the coverage reports is also generated. These reports are available in the output directory of the compiler used.
-Example: using native gcc
-The HTML coverage reports can be found at `/home/$USER/workspace/agent/output/result/coverage`
-
-You can easily access the reports in your browser.
-On the host:
-```bash
-cd /home/$USER/workspace/agent
-firefox output/output/result/coverage/agent_coverage.html
+```json
+{
+    "backends_config": {
+        "config": [
+            {
+                "key": "mqtt_default",
+                "enable": true,
+                "location": "192.168.1.100",
+                "port": 1883,
+                "mqtt": {
+                    "security": {
+                        "securityLevel": "NONE"
+                    },
+                    "group": "prpl_lan"
+                },
+                "type": "STANDALONE"
+            }
+        ]
+    },
+    "sahtrace_config": {
+        "sah_trace": {
+            "type": "SYSLOG",
+            "level": 200
+        },
+        "trace_zones": [
+            {
+                "name": "all",
+                "level": 200
+            }
+        ]
+    }
+}
 ```
 
-#### Tests reports
+In this example configuration, you can see the structure for specifying the backends configuration and sahtrace configuration. Users can modify this JSON file to customize the agent's behavior according to their requirements.
 
-Test reports can be found in `/home/$USER/workspace/agent/output/result/test`.
-The most interesting part is in `Temporary` folder:
-- `LastTest.log` file which contains traces of the test execution.
-- `MemoryChecker.<i>.log` files contains the valgrind logs for each test in the order it was run (cf `LastTest.log`).
+## Testing
 
+### Prerequisites
+
+The follwoing packages are required to build `prplprobe-agent` documentation:
+- gcovr
+- valgrind
+
+### Build and run tests
+
+```sh
+cmake .. -DCOVERAGE=y
+make
+```
+
+## License
+
+`prplprobe-agent` is licensed under the [BSD-2-Clause-Patent](https://spdx.org/licenses/BSD-2-Clause-Patent.html) license.
+
+You can find a copy of the license in the [LICENSE](./LICENSE) file.
+
+Please review the license carefully before using or contributing to this project. By participating in the `prplprobe-agent` community, you agree to adhere to the terms and conditions set forth in this license.
+
+For more details about the license and its implications, refer to the [full license text](https://spdx.org/licenses/BSD-2-Clause-Patent.html).
