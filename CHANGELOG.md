@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.0.21 - 2023-11-02(07:19:48 +0000)
+
+### Other
+
+- - [Eyes'ON][prpl] Document Eyes'ON Prpl APIs
+
 ## Release v0.0.20 - 2023-10-17(07:48:27 +0000)
 
 ### Other
