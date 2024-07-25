@@ -1,0 +1,47 @@
+#include "mod_sahtrace.odl";
+#include "global_amxb_timeouts.odl";
+
+%config {
+    // Application name
+    name = "datacollect-agent";
+
+    // main files
+    //defaults_dir = "${name}_defaults/";
+
+    // Other options
+    sahtrace = {
+        type = "syslog",
+        level = "${default_log_level}"
+    };
+    trace-zones = {
+        "agent" = "${default_trace_zone_level}"
+    };
+    mqtt-socket-dir = "/var/run/imtp/";
+    needs-time-sync = true;
+
+    odl = {
+        dm-load = true,
+        load-dm-events = true,
+        dm-save = true,
+        dm-save-on-changed = true,
+        dm-save-delay = 5000,
+        dm-defaults = "${defaults_dir}",
+        directory = "${storage-path}/odl"
+    };
+}
+
+import "${name}.so" as "${name}";
+//import "mod-dmext.so";
+
+#include "${name}_prefix.odl";
+include "${name}_definition.odl";
+
+%define {
+    entry-point datacollect-agent.agent_main;
+}
+
+%populate {
+    on event "dm:object-changed" call agent_enable_changed
+        filter 'path == "${prefix_}DataCollect." && contains("parameters.Enable")';
+}
+

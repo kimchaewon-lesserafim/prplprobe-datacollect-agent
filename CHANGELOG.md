@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.0.22 - 2024-07-25(07:31:21 +0000)
+
+### Other
+
+- - [Prpl] [Agent] - Create ambiorix plugin
+
 ## Release v0.0.21 - 2023-11-02(07:19:48 +0000)
 
 ### Other

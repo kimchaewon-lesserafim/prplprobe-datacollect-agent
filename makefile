@@ -1,51 +1,83 @@
--include $(CONFIGDIR)/components.config
+include makefile.inc
 
-export INSTALL ?= install
-export PKG_CONFIG_LIBDIR ?= /usr/lib/pkgconfig
-export BINDIR ?= /usr/bin
-export LIBDIR ?= /usr/lib
-export SLIBDIR ?= /usr/lib
-export LUALIBDIR ?= /usr/lib/lua
-export INCLUDEDIR ?= /usr/include
-export INITDIR ?= /etc/init.d
-export ACLDIR ?= /etc/acl
-export DOCDIR ?= $(D)/usr/share/doc/prplprobe-agent
-export PROCMONDIR ?= /usr/lib/processmonitor/scripts
-export RESETDIR ?= /etc/reset
-export MACHINE ?= $(shell $(CC) -dumpmachine)
+NOW = $(shell date +"%Y-%m-%d(%H:%M:%S %z)")
 
-export COMPONENT = prplprobe-agent
+# Extra destination directories
+PKGDIR = ./output/$(MACHINE)/pkg/
 
-compile:
-	$(MAKE) -C cmake all
+define create_changelog
+	@$(ECHO) "Update changelog"
+	mv CHANGELOG.md CHANGELOG.md.bak
+	head -n 9 CHANGELOG.md.bak > CHANGELOG.md
+	$(ECHO) "" >> CHANGELOG.md
+	$(ECHO) "## Release $(VERSION) - $(NOW)" >> CHANGELOG.md
+	$(ECHO) "" >> CHANGELOG.md
+	$(GIT) log --pretty=format:"- %s" $$($(GIT) describe --tags | grep -v "merge" | cut -d'-' -f1)..HEAD  >> CHANGELOG.md
+	$(ECHO) "" >> CHANGELOG.md
+	tail -n +10 CHANGELOG.md.bak >> CHANGELOG.md
+	rm CHANGELOG.md.bak
+endef
+
+# targets
+all:
+	$(MAKE) -C src all
 
 clean:
-	$(MAKE) -C cmake clean
+	$(MAKE) -C src clean
+	$(MAKE) -C test clean
 
-install:
-	$(INSTALL) -D -p -m 0755 $(COMPONENT) $(D)/usr/lib/prplprobe/agent/$(COMPONENT)
-	$(INSTALL) -D -p -m 0644 config/agent.cfg.default $(D)$(CONFIG_SAH_PRPLPROBE_PERSIST_PATH)/agent.cfg.default
-	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(D)$(INITDIR)/$(COMPONENT)
-ifneq ($(CONFIG_SAH_PRPLPROBE_AGENT_USE_AUTOCERT),y)
-	$(INSTALL) -D -p -m 0644 config/certs/client.pem $(D)/etc/config/prplprobe/agent/certs/client.pem
-endif
-ifneq ($(CONFIG_SAH_PRPLPROBE_AGENT_USE_AUTOCERT),y)
-	$(INSTALL) -D -p -m 0644 config/certs/client.key $(D)/etc/config/prplprobe/agent/certs/client.key
-endif
-	$(INSTALL) -D -p -m 0644 config/certs/letsencrypt.pem $(D)/usr/share/ca-certificates/letsencrypt.pem
-ifeq ($(CONFIG_SAH_PRPLPROBE_AGENT_USE_AUTOCERT),y)
-	$(INSTALL) -d $(D)/etc/config/prplprobe/agent/certs
-	ln -sfr $(D)/etc/config/autocert/cpe_client.crt.pem $(D)/etc/config/prplprobe/agent/certs/client.pem
-endif
-ifeq ($(CONFIG_SAH_PRPLPROBE_AGENT_USE_AUTOCERT),y)
-	$(INSTALL) -d $(D)/etc/config/prplprobe/agent/certs
-	ln -sfr $(D)/etc/config/autocert/cpe_client.key.pem $(D)/etc/config/prplprobe/agent/certs/client.key
-endif
-ifeq ($(CONFIG_SAH_PRPLPROBE_AGENT_USE_AMX),y)
-	$(INSTALL) -d -m 0755 $(D)//etc/amx/tr181-mqtt/defaults/odl
-	$(INSTALL) -D -p -m 0644 config/odl/mqtt-defaults/* $(D)/etc/amx/tr181-mqtt/defaults/odl/
-endif
+install: all
+	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/object/$(COMPONENT).so $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_definition.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)-storage-odl.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)-storage-odl.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(DEST)/etc/amx/tr181-device/extensions/01_$(COMPONENT)_mapping.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults.odl $(DEST)/etc/amx/$(COMPONENT)/defaults/odl/00_$(COMPONENT).odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_extra.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_extra.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_prefix.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_prefix.odl
+	$(INSTALL) -D -p -m 0660 acl/operator/$(COMPONENT).json $(DEST)$(ACLDIR)/operator/$(COMPONENT).json
+	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
+	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
+	$(INSTALL) -d -m 0755 $(DEST)$(PROCMONDIR)
+	ln -sfr $(DEST)$(INITDIR)/$(COMPONENT) $(DEST)$(PROCMONDIR)/$(COMPONENT)
+	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
 
-.PHONY: compile clean install
+package: all
+	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/object/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)-storage-odl.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)-storage-odl.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(PKGDIR)/etc/amx/tr181-device/extensions/01_$(COMPONENT)_mapping.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults.odl $(PKGDIR)/etc/amx/$(COMPONENT)/defaults/odl/00_$(COMPONENT).odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_extra.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_extra.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_prefix.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_prefix.odl
+	$(INSTALL) -D -p -m 0660 acl/operator/$(COMPONENT).json $(PKGDIR)$(ACLDIR)/operator/$(COMPONENT).json
+	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
+	rm -f $(PKGDIR)$(BINDIR)/$(COMPONENT)
+	ln -sfr $(PKGDIR)$(BINDIR)/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)
+	$(INSTALL) -d -m 0755 $(PKGDIR)$(PROCMONDIR)
+	rm -f $(PKGDIR)$(PROCMONDIR)/$(COMPONENT)
+	ln -sfr $(PKGDIR)$(INITDIR)/$(COMPONENT) $(PKGDIR)$(PROCMONDIR)/$(COMPONENT)
+	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(PKGDIR)$(INITDIR)/$(COMPONENT)
+	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
+	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .
+	make -C packages
 
+changelog:
+	$(call create_changelog)
 
+doc:
+	$(eval ODLFILES += odl/$(COMPONENT)_definition.odl)
+
+	mkdir -p output/xml
+	mkdir -p output/html
+	mkdir -p output/confluence
+	amxo-cg -Gxml,output/xml/$(COMPONENT).xml $(or $(ODLFILES), "")
+	amxo-xml-to -x html -o output-dir=output/html -o title="$(COMPONENT)" -o version=$(VERSION) -o sub-title="Datamodel reference" output/xml/*.xml
+	amxo-xml-to -x confluence -o output-dir=output/confluence -o title="$(COMPONENT)" -o version=$(VERSION) -o sub-title="Datamodel reference" output/xml/*.xml
+
+test:
+	$(MAKE) -C test run
+	$(MAKE) -C test coverage
+
+.PHONY: all clean changelog install package doc test

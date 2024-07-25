@@ -1,0 +1,4 @@
+%config {
+    %global "proxy-object.'Device.MQTT.'" = "MQTT."; 
+}
+

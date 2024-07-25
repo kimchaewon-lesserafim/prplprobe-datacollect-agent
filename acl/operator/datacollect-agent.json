@@ -1,0 +1,11 @@
+{
+    "Device.DataCollect.Enable": {
+        "Order": 100,
+        "Param": "-w--"
+    },
+    "DataCollect.Enable": {
+        "Order": 100,
+        "Param": "-w--"
+    }
+}
+

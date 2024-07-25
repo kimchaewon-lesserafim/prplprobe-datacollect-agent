@@ -1,0 +1,12 @@
+%config {
+    %global odl = {
+        load-dm-events = false,
+        dm-load = true,
+        dm-save = true,
+        dm-save-on-changed = true,
+        dm-save-delay = 1000,
+        dm-defaults = "${defaults_dir}/odl",
+        directory = "${storage-path}/odl"
+    };
+}
+

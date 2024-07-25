@@ -1,0 +1,32 @@
+%define {
+
+    /**
+    * This object provides the datacollect-agent.
+    *
+    * @version 1.0
+    */
+    %persistent object "${prefix_}DataCollect" {
+
+        /**
+        * Enables or disables all collection profiles.
+        * If false, DataCollect will not be collected or reported.
+        *
+        * @version 1.0
+        */
+        %persistent bool Enable;
+
+        /**
+        * Indicates the status of the DataCollect Collection mechanism. Enumeration of:
+        * - Enabled (DataCollect is enabled and working as intended)
+        * - Disabled (DataCollect is disabled)
+        * - Error (DataCollect is enabled, but there is an error condition preventing the successful collection of DataCollect, OPTIONAL)
+        *
+        * @version 1.0
+        */
+        %read-only string Status {
+            default "Disabled";
+            on action validate call check_enum ["Disabled", "Enabled", "Error"];
+        }
+    }
+}
+
