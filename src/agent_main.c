@@ -53,6 +53,7 @@
 ****************************************************************************/
 
 #include "agent.h"
+#include "agent_deviceinfo.h"
 
 #define ME "agent"
 
@@ -142,6 +143,8 @@ static int agent_init(amxd_dm_t* dm, amxo_parser_t* parser) {
         agent.synchronized = true;
     }
 
+    dc_agent_deviceinfo_init();
+
     return 0;
 }
 
@@ -156,6 +159,8 @@ static int agent_clean(void) {
         amxb_unsubscribe(ctx, time_obj, agent_synchronized_done, NULL);
     }
     agent.synchronized = false;
+
+    dc_agent_deviceinfo_cleanup();
 
     return 0;
 }
