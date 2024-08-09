@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.2.0 - 2024-08-09(13:33:12 +0000)
+
+### Other
+
+- - [Prpl][Lib] - New lib functions
+
 ## Release v1.1.0 - 2024-07-26(12:08:11 +0000)
 
 ### Other

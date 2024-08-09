@@ -14,7 +14,8 @@
         level = "${default_log_level}"
     };
     trace-zones = {
-        "agent" = "${default_trace_zone_level}"
+        "agent" = "${default_trace_zone_level}",
+        "dm_methods" = 500
     };
     mqtt-socket-dir = "/var/run/imtp/";
     needs-time-sync = true;

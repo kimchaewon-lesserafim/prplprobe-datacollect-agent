@@ -74,6 +74,7 @@ static void dc_agent_deviceinfo_get(void) {
     amxb_bus_ctx_t* ctx = amxb_be_who_has(deviceinfo_obj);
     if (!ctx) {
         SAH_TRACEZ_ERROR(ME, "Cannot retrieve bus ctx");
+        return;
     }
 
     amxc_var_t ret;
