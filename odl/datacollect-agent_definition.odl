@@ -34,7 +34,7 @@
 
         %protected void registerAhDSource(%in %mandatory %strict string source);
 
-        %protected uint32 logEvent(%in %mandatory %strict string source, %in %mandatory %strict string message, %in %mandatory uint32 message_len, %in %mandatory uint8 cp_type);
+        %protected uint32 logEvent(%in %mandatory %strict string source, %in %mandatory %strict string message, %in %mandatory uint32 message_len, %in %mandatory %strict string data_id, %in %mandatory uint8 cp_type);
     }
 }
 

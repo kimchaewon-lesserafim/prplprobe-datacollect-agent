@@ -58,14 +58,14 @@
 
 #define ME "deviceinfo"
 
-
-static device_info_t deviceinfo = {NULL};
-
+device_info_t deviceinfo = {NULL};
 
 static void dc_agent_deviceinfo_update(char **field, const char *new_value) {
-    *field = strdup(new_value);
-    if (!*field) {
-        SAH_TRACEZ_ERROR(ME, "Failed to update deviceinfo, not enough memory");
+    if (new_value) {
+        *field = strdup(new_value);
+        if (!*field) {
+            SAH_TRACEZ_ERROR(ME, "Failed to update deviceinfo, not enough memory");
+        }
     }
 }
 
@@ -89,7 +89,7 @@ static void dc_agent_deviceinfo_get(void) {
     amxb_get(ctx, "NetModel.Intf.ip-wan.", 0, &ret, 5);
     dc_agent_deviceinfo_update(&deviceinfo.ip_v4, GETP_CHAR(&ret, "0.0.IPAddress"));
 
-    amxb_get(ctx, "NetModel.Intf.ip-wan6.", 0, &ret, 5);
+    amxb_get(ctx, "NetModel.Intf.ip-wan.IPv6Address.cpe-IPv6Address-1.", 0, &ret, 5);
     dc_agent_deviceinfo_update(&deviceinfo.ip_v6, GETP_CHAR(&ret, "0.0.IPAddress"));
 
     amxb_get(ctx, "NetModel.Intf.ethLink-bridge_lan.", 0, &ret, 5);
@@ -144,4 +144,8 @@ void dc_agent_deviceinfo_cleanup(void) {
     deviceinfo.product_class = NULL;
     free(deviceinfo.external_id);
     deviceinfo.external_id = NULL;
+}
+
+const char *get_deviceinfo_serialnumber(void) {
+    return !deviceinfo.serial_number ? "" : deviceinfo.serial_number;
 }

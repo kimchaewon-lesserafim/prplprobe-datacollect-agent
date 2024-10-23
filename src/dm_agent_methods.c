@@ -54,6 +54,8 @@
 
 #define _DEFAULT_SOURCE
 
+#define _GNU_SOURCE
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
@@ -63,32 +65,72 @@
 
 #include "agent.h"
 #include "dm_agent.h"
+#include "agent_deviceinfo.h"
+#include "agent_tr181-mqtt.h"
 
 #define ME "dm_methods"
+
+static int random_num = 0;
+
+/* Collector Point type*/
+//copied from datacollect.h
+typedef enum cp_type {
+    MESSAGE_T = 0,
+    FILE_T,
+    ALL_T
+} cp_type_t;
+
+static void toUpper(char *str) {
+    for (size_t i = 0; i < strlen(str); i++) {
+        char c = str[i];
+        str[i] = toupper(c);
+    }
+}
 
 amxd_status_t _logEvent(amxd_object_t* object,
                               UNUSED amxd_function_t* func,
                               amxc_var_t* args,
                               amxc_var_t* ret) {
+    SAH_TRACEZ_INFO(ME, "logEvent called");
     amxd_status_t retval = amxd_status_unknown_error;
     amxc_var_init(ret);
     const char *message = NULL;
+    char *topic = NULL;
+    char *dataid = NULL;
 
     when_null(object, exit);
 
     const char *source = GET_CHAR(args, "source");
     message = GET_CHAR(args, "message");
     uint32_t msg_len = GET_UINT32(args, "message_len");
+    const char *data_id = GET_CHAR(args, "data_id");
     uint8_t cp_type = GET_UINT32(args, "cp_type");
 
     SAH_TRACEZ_INFO(ME, "Source: %s", source);
     SAH_TRACEZ_INFO(ME, "New messsage: %s", message);
     SAH_TRACEZ_INFO(ME, "message_len: %d", msg_len);
     SAH_TRACEZ_INFO(ME, "CP type: %d", cp_type);
-    amxc_var_set(uint32_t, ret, 0); // set to 0 for now
+
+    if (cp_type == ALL_T || cp_type == MESSAGE_T) {
+        const char *cp_name = "cpe-mqtt-fut"; //TODO: for now use only the broker from the FUT
+        char group[32] = "figaro"; // TODO: read group from the config installed with the LCM container
+        char base_topic[64] = "sah/to/service/eyeson"; // TODO: read this from the config
+        dataid = strdup(data_id);
+        toUpper(dataid);
+        if (asprintf(&topic, "%s/%s/%s/%d/event/%s", base_topic, group, get_deviceinfo_serialnumber(), random_num, dataid) < 0) {
+            SAH_TRACEZ_ERROR(ME, "No memory available");
+            goto exit;
+        }
+        SAH_TRACEZ_INFO(ME, "Topic: %s", topic);
+
+        tr181_mqtt_publish(cp_name, topic, message);
+    }
+    amxc_var_set(uint32_t, ret, 0);
 
     retval = amxd_status_ok;
 exit:
+    free(dataid);
+    free(topic);
     return retval;
 }
 
@@ -109,6 +151,7 @@ amxd_status_t _registerAhDSource(amxd_object_t* object,
     //SAH_TRACEZ_INFO(ME, "Configuration file name: %s", conf_file_name);
 
     retval = amxd_status_ok;
+    random_num = (int) rand() % 100; // TODO: 
 exit:
     return retval;
 }
