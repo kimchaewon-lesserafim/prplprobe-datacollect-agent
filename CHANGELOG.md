@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.4.1 - 2024-10-25(19:04:52 +0000)
+
+## Release v1.4.0 - 2024-10-25(18:43:32 +0000)
+
+### Other
+
+- - [Prpl] [agent] - Read config file and add new
+
 ## Release v1.2.0 - 2024-08-09(13:33:12 +0000)
 
 ### Other

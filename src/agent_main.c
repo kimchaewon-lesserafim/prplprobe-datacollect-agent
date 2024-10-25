@@ -54,6 +54,7 @@
 
 #include "agent.h"
 #include "agent_deviceinfo.h"
+#include "agent_collector.h"
 
 #define ME "agent"
 
@@ -144,6 +145,7 @@ static int agent_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     }
 
     dc_agent_deviceinfo_init();
+    init_col_lst();
 
     return 0;
 }

@@ -30,6 +30,66 @@
 
         %persistent object AhDSource[] {
             counted with AhDSourceNumberOfEntries;
+            %persistent %unique %key string Alias {
+                userflags %upc;
+            }
+            %persistent %unique %key string Name {
+                userflags %upc;
+                on action validate call check_maximum_length 64;
+            }
+            %persistent bool Enable = true;
+            %read-only string Status {
+                default "Enabled";
+                on action validate call check_enum
+                    ["Disabled", "Enabled", "Error"];
+            }
+
+            %persistent object AhDCPmessage {
+                %persistent bool Enable = true;
+                %persistent string Name {
+                    userflags %upc;
+                    on action validate call check_maximum_length 64;
+                }
+                %read-only string Status {
+                    default "Enabled";
+                    on action validate call check_enum
+                        ["Disabled", "Enabled", "Error"];
+                }
+                %read-only string Type {
+                    default "message-based";
+                    on action validate call check_enum
+                        ["file-based", "message-based", "Error"];
+                }
+                %persistent object Config {
+                    %persistent bool AutomaticRestartEnable;
+                    %persistent uint32 MaxAllowedBytesPerSecond;
+                    %persistent uint32 MaxAllowedBytesPerMinute;
+                    %persistent uint32 MaxAllowedBytesPerHour;
+                    %persistent uint32 MaxAllowedBytesPerDay;
+                }
+            }
+            %persistent object AhDCPfile {
+                %persistent bool Enable = true;
+                %persistent string Name {
+                    userflags %upc;
+                    on action validate call check_maximum_length 64;
+                }
+                %read-only string Status {
+                    default "Enabled";
+                    on action validate call check_enum
+                        ["Disabled", "Enabled", "Error"];
+                }
+                %read-only string Type {
+                    default "file-based";
+                    on action validate call check_enum
+                        ["file-based", "message-based", "Error"];
+                }
+                %persistent object Config {
+                    %persistent bool AutomaticRestartEnable;
+                    %persistent uint32 MaxFileSize;
+                    %persistent uint32 WaitInterval;
+                }
+            }
         }
 
         %protected void registerAhDSource(%in %mandatory %strict string source);

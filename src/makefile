@@ -23,6 +23,7 @@ CFLAGS += -Werror -Wall -Wextra \
 		  -Wwrite-strings -Wredundant-decls \
 		  -Wmissing-declarations -Wno-attributes \
 		  -Wno-format-nonliteral \
+		  -fms-extensions \
 		  -DSAHTRACES_ENABLED -DSAHTRACES_LEVEL=500 \
 		  -fPIC -g3 $(addprefix -I ,$(INCDIRS))
 

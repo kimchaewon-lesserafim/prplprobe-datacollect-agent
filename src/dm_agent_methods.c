@@ -67,6 +67,7 @@
 #include "dm_agent.h"
 #include "agent_deviceinfo.h"
 #include "agent_tr181-mqtt.h"
+#include "agent_collector.h"
 
 #define ME "dm_methods"
 
@@ -134,24 +135,28 @@ exit:
     return retval;
 }
 
+
 amxd_status_t _registerAhDSource(amxd_object_t* object,
                               UNUSED amxd_function_t* func,
                               amxc_var_t* args,
                               UNUSED amxc_var_t* ret) {
     amxd_status_t retval = amxd_status_unknown_error;
-    const char *collector_name = NULL;
+    const char *collector_uuid = NULL;
     //const char *conf_file_name = NULL;
 
     when_null(object, exit);
 
-    collector_name = GET_CHAR(args, "source");
+    collector_uuid = GET_CHAR(args, "source");
     //conf_file_name = GET_CHAR(args, "conf_file_name");
 
-    SAH_TRACEZ_INFO(ME, "New AhDSource registered: %s", collector_name);
+    SAH_TRACEZ_INFO(ME, "New AhDSource registered: %s", collector_uuid);
     //SAH_TRACEZ_INFO(ME, "Configuration file name: %s", conf_file_name);
 
     retval = amxd_status_ok;
     random_num = (int) rand() % 100; // TODO: 
+
+    register_col(collector_uuid);
+
 exit:
     return retval;
 }
