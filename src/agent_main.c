@@ -55,6 +55,7 @@
 #include "agent.h"
 #include "agent_deviceinfo.h"
 #include "agent_collector.h"
+#include "agent_ts_sync.h"
 
 #define ME "agent"
 
@@ -126,6 +127,7 @@ static void agent_setup_time_sync(void) {
     amxc_var_clean(&ret);
 }
 
+
 static int agent_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     bool needs_time_sync = false;
 
@@ -146,6 +148,7 @@ static int agent_init(amxd_dm_t* dm, amxo_parser_t* parser) {
 
     dc_agent_deviceinfo_init();
     init_col_lst();
+    init_sync_timers();
 
     return 0;
 }
@@ -163,6 +166,7 @@ static int agent_clean(void) {
     agent.synchronized = false;
 
     dc_agent_deviceinfo_cleanup();
+    cleanup_sync_timers();
 
     return 0;
 }

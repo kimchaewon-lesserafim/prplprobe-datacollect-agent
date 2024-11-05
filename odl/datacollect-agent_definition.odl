@@ -67,6 +67,83 @@
                     %persistent uint32 MaxAllowedBytesPerHour;
                     %persistent uint32 MaxAllowedBytesPerDay;
                 }
+                 %persistent object Stats {
+
+                    %persistent object PerSecond {
+                        %persistent uint32 MinBytesSent;
+                        %persistent uint32 MaxBytesSent;
+                        %persistent uint32 AvgBytesSent;
+                        %persistent object TimeSlot-1 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-2 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-3 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-4 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-5 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                    }
+                    %persistent object PerMinute {
+                        %persistent uint32 MinBytesSent;
+                        %persistent uint32 MaxBytesSent;
+                        %persistent uint32 AvgBytesSent;
+                        %persistent object TimeSlot-ongoing {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-1 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-2 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-3 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-4 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-5 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-6 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-7 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-8 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-9 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-10 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                    }
+                }
             }
             %persistent object AhDCPfile {
                 %persistent bool Enable = true;

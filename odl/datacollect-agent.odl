@@ -15,7 +15,9 @@
     };
     trace-zones = {
         "agent" = "${default_trace_zone_level}",
-        "dm_methods" = 500
+        "dm_methods" = "${default_trace_zone_level}",
+        "ts_sync" = "${default_trace_zone_level}",
+        "collector" = "${default_trace_zone_level}"
     };
     mqtt-socket-dir = "/var/run/imtp/";
     needs-time-sync = true;

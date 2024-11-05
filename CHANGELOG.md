@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.5.0 - 2024-11-05(16:08:54 +0000)
+
+### Other
+
+- - [Prpl][agent] - check volumetry of collector
+
 ## Release v1.4.1 - 2024-10-25(19:04:52 +0000)
 
 ## Release v1.4.0 - 2024-10-25(18:43:32 +0000)

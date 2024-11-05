@@ -66,6 +66,9 @@
 // list of registered collectors
 static amxc_llist_t col_lst;
 
+
+void update_dm_ongoing_ts(col_conf_t *col, uint8_t pos);
+
 // parse json file with the config of the collector
 static int parse_col_config_file(const char *file, col_conf_t *new_col) {
     amxc_var_t *var = NULL;
@@ -266,11 +269,6 @@ static void add_col_to_dm(col_conf_t *new_col) {
     amxc_var_clean(&params);
     amxc_var_clean(&ret);
 
-    //amxc_var_t args2;
-    //amxc_var_t params2;
-    amxc_var_init(&args);
-    amxc_var_init(&params);
-
     amxc_var_t req_paths;
     amxc_var_t* req_path = NULL;
     amxc_var_t* params2 = NULL;
@@ -422,3 +420,221 @@ void init_col_lst(void) {
     amxc_llist_init(&col_lst);
 }
 
+
+// returns future timestamp if volumetry max has been reached, 0 otherwise
+uint32_t update_col(const char *uuid, uint32_t size) {
+    uint32_t ts_timestamp = 0;
+    char time_buffer[256];
+    time_t now = time(NULL);
+    strftime(time_buffer, sizeof(time_buffer), "%FT%TZ", gmtime((time_t *) &now));
+    SAH_TRACEZ_INFO(ME, "Current time [%lu]: %s", (unsigned long) now, time_buffer);
+
+    col_conf_t *col;
+    uint8_t pos = 1;
+    amxc_llist_for_each(it, (&col_lst)) {
+        col = amxc_container_of(it, col_conf_t, it);
+        if (strcmp(uuid, col->uuid) == 0) {
+            SAH_TRACEZ_INFO(ME, "Collector found on list");
+            if ((col->cur_bytes_per_day + size) >= col->max_bytes_per_day) {
+                SAH_TRACEZ_INFO(ME, "Max bytes per day reached. Collector %s stopped", col->name);
+                ts_timestamp =  now + (86400 - (now % 86400));
+            }
+            else if ((col->cur_bytes_per_hr + size) >= col->max_bytes_per_hr) {
+                SAH_TRACEZ_INFO(ME, "Max bytes per hour reached. Collector %s stopped", col->name);
+                ts_timestamp = now + (3600 - (now % 3600));
+            }
+            else if ((col->cur_bytes_per_min + size) >= col->max_bytes_per_min) {
+                SAH_TRACEZ_INFO(ME, "Max bytes per min reached. Collector %s stopped", col->name);
+                //SAH_TRACEZ_INFO(ME, "MaxAllowedBytesPerMin = %d, CurBytesPerMin = %d", col->max_bytes_per_min, col->cur_bytes_per_min);
+                ts_timestamp = now + (60 - (now % 60)); // start of next min ts
+            }
+            else if ((col->cur_bytes_per_sec + size) >= col->max_bytes_per_sec) {
+                SAH_TRACEZ_INFO(ME, "Max bytes per sec reached. Collector %s stopped", col->name);
+                ts_timestamp = now + 1; // start of next sec ts
+            }
+
+            if (ts_timestamp) {
+                SAH_TRACEZ_INFO(ME, "Future time [%lu]", (unsigned long) ts_timestamp);
+                //strftime(time_buffer, sizeof(time_buffer), "%FT%TZ", gmtime((time_t *) &ts_timestamp));
+                //SAH_TRACEZ_INFO(ME, "Start of next timeslot: %s", time_buffer);
+            }
+            else {
+                // update col dm ongoing ts
+                col->cur_bytes_per_sec += size;
+                col->cur_bytes_per_min += size;
+                col->cur_bytes_per_hr += size;
+                col->cur_bytes_per_day += size;
+                update_dm_ongoing_ts(col, pos);
+            }
+            return ts_timestamp;
+        }
+        pos++;
+    }
+    SAH_TRACEZ_INFO(ME, "Collector not found on list");
+    return 0;
+}
+
+static void update_dm_stats(col_conf_t *col, uint8_t pos, const char *ts_type, uint8_t ts_size) {
+    SAH_TRACEZ_INFO(ME, "Update data model stats");
+
+    amxb_bus_ctx_t* bus_ctx = amxb_be_who_has("DataCollect.");
+    amxc_var_t ret;
+    amxc_var_t req_paths;
+    amxc_var_t* req_path = NULL;
+    amxc_var_t* params2 = NULL;
+
+    amxc_var_init(&req_paths);
+    amxc_var_set_type(&req_paths, AMXC_VAR_ID_LIST);
+    amxc_var_init(&ret);
+    SAH_TRACEZ_INFO(ME, "Update collector: %s", col->name);
+
+    char *path = NULL;
+    for (int i = 0; i < ts_size; i++) {
+        if (asprintf(&path, "DataCollect.AhDSource.%d.AhDCPmessage.Stats.%s.TimeSlot-%d.", pos, ts_type, i + 1) < 0) {
+            SAH_TRACEZ_ERROR(ME, "No memory available");
+            return;
+        }
+
+        req_path = amxc_var_add(amxc_htable_t, &req_paths, NULL);
+        amxc_var_add_key(cstring_t, req_path, "path", path);
+        params2 = amxc_var_add_key(amxc_htable_t, req_path, "oparameters", NULL);
+        if (strcmp(ts_type, "PerSecond") == 0) {
+            amxc_var_add_key(uint32_t, params2, "BytesSent", col->stats_per_sec.ts[i].bytes_sent);
+            //SAH_TRACEZ_INFO(ME, "BytesSent = %d", col->stats_per_sec.ts[i].bytes_sent);
+        }
+        else if (strcmp(ts_type, "PerMinute") == 0) {
+            amxc_var_add_key(uint32_t, params2, "BytesSent", col->stats_per_min.ts[i].bytes_sent);
+            SAH_TRACEZ_INFO(ME, "BytesSent = %d", col->stats_per_min.ts[i].bytes_sent);
+        }
+        else if (strcmp(ts_type, "PerHour") == 0) {
+            amxc_var_add_key(uint32_t, params2, "BytesSent", col->stats_per_hr.ts[i].bytes_sent);
+            SAH_TRACEZ_INFO(ME, "BytesSent = %d", col->stats_per_hr.ts[i].bytes_sent);
+        }
+        else if (strcmp(ts_type, "PerDay") == 0) {
+            amxc_var_add_key(uint32_t, params2, "BytesSent", col->stats_per_day.ts[i].bytes_sent);
+            SAH_TRACEZ_INFO(ME, "BytesSent = %d", col->stats_per_day.ts[i].bytes_sent);
+        }
+
+        free(path);
+        path = NULL;
+
+    }
+    if (strcmp(ts_type, "PerMinute") == 0) {
+        if (asprintf(&path, "DataCollect.AhDSource.%d.AhDCPmessage.Stats.%s.TimeSlot-ongoing.", pos, ts_type) < 0) {
+            SAH_TRACEZ_ERROR(ME, "No memory available");
+            return;
+        }
+
+        req_path = amxc_var_add(amxc_htable_t, &req_paths, NULL);
+        amxc_var_add_key(cstring_t, req_path, "path", path);
+        params2 = amxc_var_add_key(amxc_htable_t, req_path, "oparameters", NULL);
+        amxc_var_add_key(uint32_t, params2, "BytesSent", 0);
+
+        free(path);
+        path = NULL;
+    }
+
+    amxb_set_multiple(bus_ctx, 0, &req_paths, &ret, 5);
+    amxc_var_clean(&ret);
+    amxc_var_clean(&req_paths);
+}
+
+void update_dm_ongoing_ts(col_conf_t *col, uint8_t pos) {
+    SAH_TRACEZ_INFO(ME, "Update ongoing timeslot");
+    amxb_bus_ctx_t* bus_ctx = amxb_be_who_has("DataCollect.");
+    char *path = NULL;
+    amxc_var_t ret;
+    amxc_var_t req_paths;
+    amxc_var_t* req_path = NULL;
+    amxc_var_t* params2 = NULL;
+
+    amxc_var_init(&req_paths);
+    amxc_var_set_type(&req_paths, AMXC_VAR_ID_LIST);
+    amxc_var_init(&ret);
+    SAH_TRACEZ_INFO(ME, "Update collector: %s", col->name);
+
+    if (asprintf(&path, "DataCollect.AhDSource.%d.AhDCPmessage.Stats.PerMinute.TimeSlot-ongoing.", pos) < 0) {
+        SAH_TRACEZ_ERROR(ME, "No memory available");
+        return;
+    }
+
+    req_path = amxc_var_add(amxc_htable_t, &req_paths, NULL);
+    amxc_var_add_key(cstring_t, req_path, "path", path);
+    params2 = amxc_var_add_key(amxc_htable_t, req_path, "oparameters", NULL);
+    amxc_var_add_key(uint32_t, params2, "BytesSent", col->cur_bytes_per_min);
+
+    free(path);
+    path = NULL;
+
+    amxb_set_multiple(bus_ctx, 0, &req_paths, &ret, 5);
+    amxc_var_clean(&ret);
+    amxc_var_clean(&req_paths);
+}
+
+void col_update_day_stats(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
+    SAH_TRACEZ_INFO(ME, "Update day stats");
+    col_conf_t *col;
+    int pos = 1;
+    amxc_llist_for_each(it, (&col_lst)) {
+        col = amxc_container_of(it, col_conf_t, it);
+        SAH_TRACEZ_INFO(ME, "Update collector: %s", col->name);
+        for (int i = 9; i > 0; i--) {
+            col->stats_per_day.ts[i].bytes_sent = col->stats_per_day.ts[i - 1].bytes_sent;
+        }
+        col->stats_per_day.ts[0].bytes_sent = col->cur_bytes_per_day;
+        col->cur_bytes_per_day = 0;
+        update_dm_stats(col, pos, "PerDay", 10);
+        pos++;
+    }
+}
+
+void col_update_hr_stats(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
+    SAH_TRACEZ_INFO(ME, "Update hr stats");
+    col_conf_t *col;
+    int pos = 1;
+    amxc_llist_for_each(it, (&col_lst)) {
+        col = amxc_container_of(it, col_conf_t, it);
+        SAH_TRACEZ_INFO(ME, "Update collector: %s", col->name);
+        for (int i = 23; i > 0; i--) {
+            col->stats_per_hr.ts[i].bytes_sent = col->stats_per_hr.ts[i - 1].bytes_sent;
+        }
+        col->stats_per_hr.ts[0].bytes_sent = col->cur_bytes_per_hr;
+        col->cur_bytes_per_hr = 0;
+        update_dm_stats(col, pos, "PerHour", 24);
+        pos++;
+    }
+}
+
+void col_update_min_stats(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
+    SAH_TRACEZ_INFO(ME, "Update min stats");
+    col_conf_t *col;
+    int pos = 1;
+    amxc_llist_for_each(it, (&col_lst)) {
+        col = amxc_container_of(it, col_conf_t, it);
+        SAH_TRACEZ_INFO(ME, "Update collector: %s", col->name);
+        for (int i = 9; i > 0; i--) {
+            col->stats_per_min.ts[i].bytes_sent = col->stats_per_min.ts[i - 1].bytes_sent;
+        }
+        col->stats_per_min.ts[0].bytes_sent = col->cur_bytes_per_min;
+        col->cur_bytes_per_min = 0;
+        update_dm_stats(col, pos, "PerMinute", 10);
+        pos++;
+    }
+}
+
+void col_update_sec_stats(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
+    //SAH_TRACEZ_INFO(ME, "Update sec stats");
+    col_conf_t *col;
+    int pos = 1;
+    amxc_llist_for_each(it, (&col_lst)) {
+        col = amxc_container_of(it, col_conf_t, it);
+        SAH_TRACEZ_INFO(ME, "Update collector: %s", col->name);
+        for (int i = 4; i > 0; i--) {
+            col->stats_per_sec.ts[i].bytes_sent = col->stats_per_sec.ts[i - 1].bytes_sent;
+        }
+        col->stats_per_sec.ts[0].bytes_sent = col->cur_bytes_per_sec;
+        update_dm_stats(col, pos, "PerSecond", 5);
+        pos++;
+        col->cur_bytes_per_sec = 0;
+    }
+}

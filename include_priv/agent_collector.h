@@ -152,6 +152,12 @@ typedef struct _collector_conf {
 
 void init_col_lst(void);
 void register_col(const char *uuid);
+uint32_t update_col(const char *uuid, uint32_t size);
+void col_update_day_stats(amxp_timer_t* timer, void* priv UNUSED);
+void col_update_hr_stats(amxp_timer_t* timer, void* priv UNUSED);
+void col_update_min_stats(amxp_timer_t* timer, void* priv UNUSED);
+void col_update_sec_stats(amxp_timer_t* timer, void* priv UNUSED);
+
 
 #ifdef __cplusplus
 }

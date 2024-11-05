@@ -112,21 +112,28 @@ amxd_status_t _logEvent(amxd_object_t* object,
     SAH_TRACEZ_INFO(ME, "message_len: %d", msg_len);
     SAH_TRACEZ_INFO(ME, "CP type: %d", cp_type);
 
-    if (cp_type == ALL_T || cp_type == MESSAGE_T) {
-        const char *cp_name = "cpe-mqtt-fut"; //TODO: for now use only the broker from the FUT
-        char group[32] = "figaro"; // TODO: read group from the config installed with the LCM container
-        char base_topic[64] = "sah/to/service/eyeson"; // TODO: read this from the config
-        dataid = strdup(data_id);
-        toUpper(dataid);
-        if (asprintf(&topic, "%s/%s/%s/%d/event/%s", base_topic, group, get_deviceinfo_serialnumber(), random_num, dataid) < 0) {
-            SAH_TRACEZ_ERROR(ME, "No memory available");
-            goto exit;
-        }
-        SAH_TRACEZ_INFO(ME, "Topic: %s", topic);
-
-        tr181_mqtt_publish(cp_name, topic, message);
+    uint32_t ts = update_col(source, msg_len);
+    // ts = 0 means the collector has not passed its max volumetry
+    if (ts) {
+        SAH_TRACEZ_INFO(ME, "Collector stopped, will not send/write message");
     }
-    amxc_var_set(uint32_t, ret, 0);
+    else {
+        if (cp_type == ALL_T || cp_type == MESSAGE_T) {
+            const char *cp_name = "cpe-mqtt-fut"; //TODO: for now use only the broker from the FUT
+            char group[32] = "figaro"; // TODO: read group from the config installed with the LCM container
+            char base_topic[64] = "sah/to/service/eyeson"; // TODO: read this from the config
+            dataid = strdup(data_id);
+            toUpper(dataid);
+            if (asprintf(&topic, "%s/%s/%s/%d/event/%s", base_topic, group, get_deviceinfo_serialnumber(), random_num, dataid) < 0) {
+                SAH_TRACEZ_ERROR(ME, "No memory available");
+                goto exit;
+            }
+            SAH_TRACEZ_INFO(ME, "Topic: %s", topic);
+
+            tr181_mqtt_publish(cp_name, topic, message);
+        }
+    }
+    amxc_var_set(uint32_t, ret, ts);
 
     retval = amxd_status_ok;
 exit:
