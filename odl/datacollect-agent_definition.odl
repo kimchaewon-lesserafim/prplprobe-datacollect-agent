@@ -143,6 +143,160 @@
                             %persistent uint32 MessagesSent;
                         }
                     }
+                    %persistent object PerHour {
+                        %persistent uint32 MinBytesSent;
+                        %persistent uint32 MaxBytesSent;
+                        %persistent uint32 AvgBytesSent;
+                        %persistent object TimeSlot-ongoing {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-1 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-2 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-3 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-4 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-5 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-6 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-7 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-8 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-9 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-10 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-11 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-12 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-13 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-14 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-15 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-16 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-17 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-18 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-19 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-20 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-21 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-22 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-23 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-24 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                    }
+                    %persistent object PerDay {
+                        %persistent uint32 MinBytesSent;
+                        %persistent uint32 MaxBytesSent;
+                        %persistent uint32 AvgBytesSent;
+                        %persistent object TimeSlot-ongoing {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-1 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-2 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-3 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-4 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-5 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-6 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-7 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-8 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-9 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                        %persistent object TimeSlot-10 {
+                            %persistent uint32 BytesSent;
+                            %persistent uint32 MessagesSent;
+                        }
+                    }
                 }
             }
             %persistent object AhDCPfile {
@@ -159,12 +313,17 @@
                 %read-only string Type {
                     default "file-based";
                     on action validate call check_enum
-                        ["file-based", "message-based", "Error"];
+                        ["file-based", "Error"];
                 }
                 %persistent object Config {
                     %persistent bool AutomaticRestartEnable;
                     %persistent uint32 MaxFileSize;
+                    %persistent uint32 SendInterval;
                     %persistent uint32 WaitInterval;
+                }
+                %persistent object Stats {
+                    %persistent uint32 CurrentFileSize;
+                    %persistent uint32 NumberFilesSent;
                 }
             }
         }

@@ -88,6 +88,8 @@ extern "C"
 
 #include <debug/sahtrace.h>
 
+#define LCM_CONTAINER_PATH "/lcm/cthulhu/rootfs/"
+
 typedef struct _gen_ts_stats {
     uint32_t bytes_sent;
     uint32_t msg_sent;
@@ -122,6 +124,7 @@ typedef struct _day_stats {
 typedef struct _collector_conf {
     char *name;
     char *uuid;
+    int pos; // DM position
     // message-based ahdcp
     char *msg_ahdcp_name;
     bool msg_auto_restart;
@@ -133,13 +136,22 @@ typedef struct _collector_conf {
     int64_t cur_bytes_per_min; 
     int64_t cur_bytes_per_hr; 
     int64_t cur_bytes_per_day; 
+    int64_t cur_msg_sent_per_sec;
+    int64_t cur_msg_sent_per_min;
+    int64_t cur_msg_sent_per_hr;
+    int64_t cur_msg_sent_per_day;
     // file-based ahdcp
+    amxp_timer_t *file_send_timer;
+    amxp_timer_t *file_wait_timer;
     char *file_ahdcp_name;
+    char *file_ahdcp_url;
+    char *file_ahdcp_crt_name;
     bool file_auto_restart;
-    int64_t max_allowed_size; 
-    int64_t wait_interval; 
-    int64_t cur_size; 
-    FILE *fp;
+    int64_t file_max_allowed_size; 
+    int64_t file_send_interval;
+    int64_t file_wait_interval;
+    int64_t file_cur_size; 
+    int64_t file_num_sent; 
     // stats
     sec_stats_t stats_per_sec;
     min_stats_t stats_per_min;
@@ -151,8 +163,9 @@ typedef struct _collector_conf {
 
 
 void init_col_lst(void);
+amxc_llist_t *get_col_lst(void);
 void register_col(const char *uuid);
-uint32_t update_col(const char *uuid, uint32_t size);
+uint32_t update_col(col_conf_t *col, uint32_t size);
 void col_update_day_stats(amxp_timer_t* timer, void* priv UNUSED);
 void col_update_hr_stats(amxp_timer_t* timer, void* priv UNUSED);
 void col_update_min_stats(amxp_timer_t* timer, void* priv UNUSED);

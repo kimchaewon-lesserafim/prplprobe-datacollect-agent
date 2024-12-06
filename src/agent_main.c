@@ -127,6 +127,20 @@ static void agent_setup_time_sync(void) {
     amxc_var_clean(&ret);
 }
 
+static void filetransfer_event_cb(int fd, UNUSED void* priv) {
+    ftx_fd_event_handler(fd);
+}
+
+static int filetransfer_fdset_cb(int fd, bool add) {
+    int retval = -1;
+    if(add) {
+        retval = amxo_connection_add(agent_get_parser(), fd, filetransfer_event_cb, NULL, AMXO_LISTEN, NULL);
+    } else {
+        retval = amxo_connection_remove(agent_get_parser(), fd);
+    }
+    SAH_TRACEZ_INFO(ME, "%s connection fd %d %s", add ? "add" : "remove", fd, (retval == 0) ? "success" : "failure");
+    return retval;
+}
 
 static int agent_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     bool needs_time_sync = false;
@@ -149,6 +163,7 @@ static int agent_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     dc_agent_deviceinfo_init();
     init_col_lst();
     init_sync_timers();
+    ftx_init(filetransfer_fdset_cb);
 
     return 0;
 }
@@ -167,6 +182,7 @@ static int agent_clean(void) {
 
     dc_agent_deviceinfo_cleanup();
     cleanup_sync_timers();
+    ftx_clean();
 
     return 0;
 }

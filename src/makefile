@@ -33,7 +33,8 @@ else
 	CFLAGS += -Wstrict-prototypes -Wold-style-definition -Wnested-externs -std=gnu11
 endif
 
-LDFLAGS += -shared -fPIC $(STAGING_LIBDIR) -lamxc -lamxj -lamxp -lamxd -lamxb -lamxo -lsahtrace
+LDFLAGS += -shared -fPIC $(STAGING_LIBDIR)
+LDFLAGS += -lamxc -lamxj -lamxp -lamxd -lamxb -lamxo -lsahtrace -lfiletransfer
 
 # targets
 all: $(TARGET_SO)

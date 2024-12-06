@@ -52,6 +52,14 @@
 **
 ****************************************************************************/
 
+#if !defined(__AGENT_DEVICEINFO_H__)
+#define __AGENT_DEVICEINFO_H__
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
 typedef struct _device_info_t {
     char *serial_number;
     char *sw_version;
@@ -68,3 +76,9 @@ typedef struct _device_info_t {
 void dc_agent_deviceinfo_init(void);
 void dc_agent_deviceinfo_cleanup(void);
 const char *get_deviceinfo_serialnumber(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif // __AGENT_DEVICEINFO_H__

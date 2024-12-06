@@ -68,6 +68,7 @@
 #include "agent_deviceinfo.h"
 #include "agent_tr181-mqtt.h"
 #include "agent_collector.h"
+#include "agent_file.h"
 
 #define ME "dm_methods"
 
@@ -96,49 +97,57 @@ amxd_status_t _logEvent(amxd_object_t* object,
     amxd_status_t retval = amxd_status_unknown_error;
     amxc_var_init(ret);
     const char *message = NULL;
-    char *topic = NULL;
-    char *dataid = NULL;
+    char topic[512];
+    char dataid[256];
 
     when_null(object, exit);
 
-    const char *source = GET_CHAR(args, "source");
+    const char *uuid = GET_CHAR(args, "source");
     message = GET_CHAR(args, "message");
     uint32_t msg_len = GET_UINT32(args, "message_len");
     const char *data_id = GET_CHAR(args, "data_id");
     uint8_t cp_type = GET_UINT32(args, "cp_type");
 
-    SAH_TRACEZ_INFO(ME, "Source: %s", source);
+    SAH_TRACEZ_INFO(ME, "Source: %s", uuid);
     SAH_TRACEZ_INFO(ME, "New messsage: %s", message);
     SAH_TRACEZ_INFO(ME, "message_len: %d", msg_len);
     SAH_TRACEZ_INFO(ME, "CP type: %d", cp_type);
 
-    uint32_t ts = update_col(source, msg_len);
-    // ts = 0 means the collector has not passed its max volumetry
-    if (ts) {
-        SAH_TRACEZ_INFO(ME, "Collector stopped, will not send/write message");
-    }
-    else {
-        if (cp_type == ALL_T || cp_type == MESSAGE_T) {
-            const char *cp_name = "cpe-mqtt-fut"; //TODO: for now use only the broker from the FUT
-            char group[32] = "figaro"; // TODO: read group from the config installed with the LCM container
-            char base_topic[64] = "sah/to/service/eyeson"; // TODO: read this from the config
-            dataid = strdup(data_id);
-            toUpper(dataid);
-            if (asprintf(&topic, "%s/%s/%s/%d/event/%s", base_topic, group, get_deviceinfo_serialnumber(), random_num, dataid) < 0) {
-                SAH_TRACEZ_ERROR(ME, "No memory available");
-                goto exit;
-            }
-            SAH_TRACEZ_INFO(ME, "Topic: %s", topic);
 
-            tr181_mqtt_publish(cp_name, topic, message);
+    col_conf_t *col;
+    uint32_t ts = 0;
+    amxc_llist_t *col_lst = get_col_lst();
+    amxc_llist_for_each(it, col_lst) {
+        col = amxc_container_of(it, col_conf_t, it);
+        if (strcmp(uuid, col->uuid) == 0) {
+            SAH_TRACEZ_INFO(ME, "Collector found on list");
+            if (cp_type == ALL_T || cp_type == MESSAGE_T) {
+                ts = update_col(col, msg_len);
+                // ts = 0 means the collector has not passed its max volumetry
+                if (ts) {
+                    SAH_TRACEZ_INFO(ME, "Collector stopped, will not send/write message");
+                }
+                else {
+                    const char *cp_name = "cpe-mqtt-fut"; //TODO: for now use only the broker from the FUT
+                    char group[32] = "figaro"; // TODO: read group from the config installed with the LCM container
+                    char base_topic[64] = "sah/to/service/eyeson"; // TODO: read this from the config
+                    strcpy(dataid, data_id);
+                    toUpper(dataid);
+                    sprintf(topic, "%s/%s/%s/%d/event/%s", base_topic, group, get_deviceinfo_serialnumber(), random_num, dataid);
+                    SAH_TRACEZ_INFO(ME, "Topic: %s", topic);
+
+                    tr181_mqtt_publish(cp_name, topic, message);
+                }
+            }
+            if (cp_type == ALL_T || cp_type == FILE_T) {
+                file_based_update(col, message, msg_len);
+            }
         }
     }
     amxc_var_set(uint32_t, ret, ts);
 
     retval = amxd_status_ok;
 exit:
-    free(dataid);
-    free(topic);
     return retval;
 }
 

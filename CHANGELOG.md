@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.6.0 - 2024-12-06(14:41:35 +0000)
+
+### Other
+
+- - [Prpl][agent] - write messages to file and send
+
 ## Release v1.5.0 - 2024-11-05(16:08:54 +0000)
 
 ### Other

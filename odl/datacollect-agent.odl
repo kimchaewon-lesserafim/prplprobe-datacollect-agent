@@ -25,8 +25,8 @@
     odl = {
         dm-load = true,
         load-dm-events = true,
-        dm-save = true,
-        dm-save-on-changed = true,
+        dm-save = false,
+        dm-save-on-changed = false,
         dm-save-delay = 5000,
         dm-defaults = "${defaults_dir}",
         directory = "${storage-path}/odl"

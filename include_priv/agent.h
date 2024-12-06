@@ -82,6 +82,7 @@ extern "C"
 #include <amxb/amxb.h>
 #include <amxo/amxo.h>
 #include <debug/sahtrace.h>
+#include <filetransfer/filetransfer.h>
 
 #define ROOT_OBJECT_NAME "DataCollect."
 

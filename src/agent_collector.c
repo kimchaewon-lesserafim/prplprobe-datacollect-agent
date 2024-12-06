@@ -53,10 +53,10 @@
 ****************************************************************************/
 
 #include "agent_collector.h"
+#include "agent_file.h"
 
 #define CONF_FILE_NAME "datacollect-config.cfg"
 #define FILE_PATH "/etc/config/datacollect/"
-#define LCM_CONTAINER_PATH "/lcm/cthulhu/rootfs/"
 //#define FILE_PATH "/home/sahakka10/workspaces/eyeson_prpl/"
 //#define LCM_CONTAINER_PATH "/"
 
@@ -66,8 +66,11 @@
 // list of registered collectors
 static amxc_llist_t col_lst;
 
+void update_dm_ongoing_ts(col_conf_t *col);
 
-void update_dm_ongoing_ts(col_conf_t *col, uint8_t pos);
+amxc_llist_t *get_col_lst(void) {
+    return &col_lst;
+}
 
 // parse json file with the config of the collector
 static int parse_col_config_file(const char *file, col_conf_t *new_col) {
@@ -132,6 +135,7 @@ static int parse_col_config_file(const char *file, col_conf_t *new_col) {
 
     // Read ahdcp
     const amxc_var_t *part2 = NULL;
+    const amxc_var_t *config = NULL;
     const amxc_var_t *part3 = NULL;
     const char *ahdcp_name = NULL;
     bool auto_restart;
@@ -153,19 +157,19 @@ static int parse_col_config_file(const char *file, col_conf_t *new_col) {
         const char *type = amxc_var_constcast(cstring_t, part2);
         SAH_TRACEZ_INFO(ME, "type: %s", type);
 
-        part2 = amxc_var_get_key(item, "config", AMXC_VAR_FLAG_DEFAULT);
-        if (amxc_var_type_of(part2) != AMXC_VAR_ID_HTABLE) {
+        config = amxc_var_get_key(item, "config", AMXC_VAR_FLAG_DEFAULT);
+        if (amxc_var_type_of(config) != AMXC_VAR_ID_HTABLE) {
             SAH_TRACEZ_ERROR(ME, "Error: field 'config' is not a hash table");
             return 1;
         }
-        part3 = amxc_var_get_key(part2, "AutomaticRestartEnable", AMXC_VAR_FLAG_DEFAULT);
+        part3 = amxc_var_get_key(config, "AutomaticRestartEnable", AMXC_VAR_FLAG_DEFAULT);
         auto_restart = amxc_var_constcast(bool, part3);
         SAH_TRACEZ_INFO(ME, "AutomaticRestartEnable: %d", auto_restart);
 
         if (strcmp(type, "message-based") == 0) {
             new_col->msg_ahdcp_name = strdup(ahdcp_name);
             new_col->msg_auto_restart = auto_restart;
-            part3 = amxc_var_get_key(part2, "MaxAllowedBytesPerSecond", AMXC_VAR_FLAG_DEFAULT);
+            part3 = amxc_var_get_key(config, "MaxAllowedBytesPerSecond", AMXC_VAR_FLAG_DEFAULT);
             if (amxc_var_type_of(part3) != AMXC_VAR_ID_INT64) {
                 SAH_TRACEZ_ERROR(ME, "Error: field 'MaxAllowedBytesPerSecond' is not an integer");
                 return 1;
@@ -174,7 +178,7 @@ static int parse_col_config_file(const char *file, col_conf_t *new_col) {
             SAH_TRACEZ_INFO(ME, "MaxAllowedBytesPerSecond: %d", num);
             new_col->max_bytes_per_sec = num;
 
-            part3 = amxc_var_get_key(part2, "MaxAllowedBytesPerMinute", AMXC_VAR_FLAG_DEFAULT);
+            part3 = amxc_var_get_key(config, "MaxAllowedBytesPerMinute", AMXC_VAR_FLAG_DEFAULT);
             if (amxc_var_type_of(part3) != AMXC_VAR_ID_INT64) {
                 SAH_TRACEZ_ERROR(ME, "Error: field 'MaxAllowedBytesPerMinute' is not an integer");
                 return 1;
@@ -183,7 +187,7 @@ static int parse_col_config_file(const char *file, col_conf_t *new_col) {
             SAH_TRACEZ_INFO(ME, "MaxAllowedBytesPerMinute: %d", num);
             new_col->max_bytes_per_min = num;
 
-            part3 = amxc_var_get_key(part2, "MaxAllowedBytesPerHour", AMXC_VAR_FLAG_DEFAULT);
+            part3 = amxc_var_get_key(config, "MaxAllowedBytesPerHour", AMXC_VAR_FLAG_DEFAULT);
             if (amxc_var_type_of(part3) != AMXC_VAR_ID_INT64) {
                 SAH_TRACEZ_ERROR(ME, "Error: field 'MaxAllowedBytesPerHour' is not an integer");
                 return 1;
@@ -192,7 +196,7 @@ static int parse_col_config_file(const char *file, col_conf_t *new_col) {
             SAH_TRACEZ_INFO(ME, "MaxAllowedBytesPerHour: %d", num);
             new_col->max_bytes_per_hr = num;
 
-            part3 = amxc_var_get_key(part2, "MaxAllowedBytesPerDay", AMXC_VAR_FLAG_DEFAULT);
+            part3 = amxc_var_get_key(config, "MaxAllowedBytesPerDay", AMXC_VAR_FLAG_DEFAULT);
             if (amxc_var_type_of(part3) != AMXC_VAR_ID_INT64) {
                 SAH_TRACEZ_ERROR(ME, "Error: field 'MaxAllowedBytesPerDay' is not an integer");
                 return 1;
@@ -201,26 +205,71 @@ static int parse_col_config_file(const char *file, col_conf_t *new_col) {
             SAH_TRACEZ_INFO(ME, "MaxAllowedBytesPerDay: %d", num);
             new_col->max_bytes_per_day = num;
         }
-        else {
+        else if (strcmp(type, "file-based") == 0) {
             new_col->file_ahdcp_name = strdup(ahdcp_name);
             new_col->file_auto_restart = auto_restart;
-            part3 = amxc_var_get_key(part2, "MaxAllowedSize", AMXC_VAR_FLAG_DEFAULT);
-            if (amxc_var_type_of(part3) != AMXC_VAR_ID_INT64) {
-                SAH_TRACEZ_ERROR(ME, "Error: field 'MaxAllowedSize' is not an integer");
-                return 1;
-            }
-            num = amxc_var_constcast(int64_t, part3);
-            SAH_TRACEZ_INFO(ME, "MaxAllowedSize: %d", num);
-            new_col->max_allowed_size = num;
 
-            part3 = amxc_var_get_key(part2, "WaitInterval", AMXC_VAR_FLAG_DEFAULT);
-            if (amxc_var_type_of(part3) != AMXC_VAR_ID_INT64) {
-                SAH_TRACEZ_ERROR(ME, "Error: field 'WaitInterval' is not an integer");
-                return 1;
+            part2 = amxc_var_get_key(item, "url", AMXC_VAR_FLAG_DEFAULT);
+            const char *url = amxc_var_constcast(cstring_t, part2);
+            if (url) {
+                new_col->file_ahdcp_url = strdup(url);
+                SAH_TRACEZ_INFO(ME, "AhDCP URL: %s", url);
             }
-            num = amxc_var_constcast(int64_t, part3);
-            SAH_TRACEZ_INFO(ME, "WaitInterval: %d", num);
-            new_col->wait_interval = num;
+
+            part2 = amxc_var_get_key(item, "ca_certificate", AMXC_VAR_FLAG_DEFAULT);
+            const char *crt = amxc_var_constcast(cstring_t, part2);
+            if (crt) {
+                new_col->file_ahdcp_crt_name = strdup(crt);
+                SAH_TRACEZ_INFO(ME, "AhDCP CA certificate name: %s", crt);
+            }
+
+            // MaxAllowedSize
+            part3 = amxc_var_get_key(config, "MaxAllowedSize", AMXC_VAR_FLAG_DEFAULT);
+            if (amxc_var_type_of(part3) == AMXC_VAR_ID_INVALID) {
+                SAH_TRACEZ_ERROR(ME, "Field 'MaxAllowedSize' not set on config");
+            }
+            else {
+                if (amxc_var_type_of(part3) != AMXC_VAR_ID_INT64) {
+                    SAH_TRACEZ_ERROR(ME, "Error: field 'MaxAllowedSize' is not an integer");
+                }
+                else {
+                    num = amxc_var_constcast(int64_t, part3);
+                    SAH_TRACEZ_INFO(ME, "MaxAllowedSize: %d", num);
+                    new_col->file_max_allowed_size = num;
+                }
+            }
+
+            // SendInterval
+            part3 = amxc_var_get_key(config, "SendInterval", AMXC_VAR_FLAG_DEFAULT);
+            if (amxc_var_type_of(part3) == AMXC_VAR_ID_INVALID) {
+                SAH_TRACEZ_ERROR(ME, "Field 'SendInterval' not set on config");
+            }
+            else {
+                if (amxc_var_type_of(part3) != AMXC_VAR_ID_INT64) {
+                    SAH_TRACEZ_ERROR(ME, "Error: field 'SendInterval' is not an integer");
+                }
+                else {
+                    num = amxc_var_constcast(int64_t, part3);
+                    SAH_TRACEZ_INFO(ME, "SendInterval: %d", num);
+                    new_col->file_send_interval = num;
+                }
+            }
+
+            // WaitInterval
+            part3 = amxc_var_get_key(config, "WaitInterval", AMXC_VAR_FLAG_DEFAULT);
+            if (amxc_var_type_of(part3) == AMXC_VAR_ID_INVALID) {
+                SAH_TRACEZ_ERROR(ME, "Field 'WaitInterval' not set on config");
+            }
+            else {
+                if (amxc_var_type_of(part3) != AMXC_VAR_ID_INT64) {
+                    SAH_TRACEZ_ERROR(ME, "Error: field 'WaitInterval' is not an integer");
+                }
+                else {
+                    num = amxc_var_constcast(int64_t, part3);
+                    SAH_TRACEZ_INFO(ME, "WaitInterval: %d", num);
+                    new_col->file_wait_interval = num;
+                }
+            }
         }
     }
 
@@ -278,9 +327,8 @@ static void add_col_to_dm(col_conf_t *new_col) {
     amxc_var_init(&ret);
     amxb_bus_ctx_t* bus_ctx = amxb_be_who_has("DataCollect.");
     char *path = NULL;
-    int pos = amxc_llist_size(&col_lst);
     if (new_col->msg_ahdcp_name) {
-        if (asprintf(&path, "DataCollect.AhDSource.%d.AhDCPmessage.", pos) < 0) {
+        if (asprintf(&path, "DataCollect.AhDSource.%d.AhDCPmessage.", new_col->pos) < 0) {
             SAH_TRACEZ_ERROR(ME, "No memory available");
             return;
         }
@@ -294,7 +342,7 @@ static void add_col_to_dm(col_conf_t *new_col) {
         path = NULL;
 
         // set Config object
-        if (asprintf(&path, "DataCollect.AhDSource.%d.AhDCPmessage.Config.", pos) < 0) {
+        if (asprintf(&path, "DataCollect.AhDSource.%d.AhDCPmessage.Config.", new_col->pos) < 0) {
             SAH_TRACEZ_ERROR(ME, "No memory available");
             return;
         }
@@ -312,7 +360,7 @@ static void add_col_to_dm(col_conf_t *new_col) {
     }
 
     if (new_col->file_ahdcp_name) {
-        if (asprintf(&path, "DataCollect.AhDSource.%d.AhDCPfile.", pos) < 0) {
+        if (asprintf(&path, "DataCollect.AhDSource.%d.AhDCPfile.", new_col->pos) < 0) {
             SAH_TRACEZ_ERROR(ME, "No memory available");
             return;
         }
@@ -326,7 +374,7 @@ static void add_col_to_dm(col_conf_t *new_col) {
         path = NULL;
 
         // set Config object
-        if (asprintf(&path, "DataCollect.AhDSource.%d.AhDCPfile.Config.", pos) < 0) {
+        if (asprintf(&path, "DataCollect.AhDSource.%d.AhDCPfile.Config.", new_col->pos) < 0) {
             SAH_TRACEZ_ERROR(ME, "No memory available");
             return;
         }
@@ -335,8 +383,9 @@ static void add_col_to_dm(col_conf_t *new_col) {
         amxc_var_add_key(cstring_t, req_path, "path", path);
         params2 = amxc_var_add_key(amxc_htable_t, req_path, "oparameters", NULL);
         amxc_var_add_key(bool, params2, "AutomaticRestartEnable", new_col->file_auto_restart);
-        amxc_var_add_key(int64_t, params2, "MaxFileSize", new_col->max_allowed_size);
-        amxc_var_add_key(int64_t, params2, "WaitInterval", new_col->wait_interval);
+        amxc_var_add_key(int64_t, params2, "MaxFileSize", new_col->file_max_allowed_size);
+        amxc_var_add_key(int64_t, params2, "SendInterval", new_col->file_send_interval);
+        amxc_var_add_key(int64_t, params2, "WaitInterval", new_col->file_wait_interval);
 
         free(path);
         path = NULL;
@@ -365,6 +414,18 @@ static void del_col(col_conf_t *col) {
     if (col->file_ahdcp_name) {
         free(col->file_ahdcp_name);
     }
+    if (col->file_ahdcp_url) {
+        free(col->file_ahdcp_url);
+    }
+    if (col->file_ahdcp_crt_name) {
+        free(col->file_ahdcp_crt_name);
+    }
+    if (col->file_send_timer) {
+        amxp_timer_delete(&col->file_send_timer);
+    }
+    if (col->file_wait_timer) {
+        amxp_timer_delete(&col->file_wait_timer);
+    }
 
     // TODO: delete stats?
 
@@ -376,29 +437,35 @@ static void init_col(col_conf_t **col, const char *uuid) {
     *col = (col_conf_t *) calloc(1, sizeof(col_conf_t));
     //set default values
     (*col)->uuid = strdup(uuid);
-    (*col)->max_bytes_per_sec = 1000; 
-    (*col)->max_bytes_per_min = 10000; 
-    (*col)->max_bytes_per_hr = 100000; 
-    (*col)->max_bytes_per_day = 1000000; 
-    (*col)->max_bytes_per_day = 1000000; 
-    (*col)->max_allowed_size = 10000000; 
+    (*col)->max_bytes_per_sec = 1000;
+    (*col)->max_bytes_per_min = 10000;
+    (*col)->max_bytes_per_hr = 100000;
+    (*col)->max_bytes_per_day = 1000000;
+    (*col)->max_bytes_per_day = 1000000;
+    (*col)->file_max_allowed_size = 10000000;
+    (*col)->file_send_interval = 3600;
+    (*col)->file_max_allowed_size = 1000;
 }
 
 static int read_col_config_file(const char *uuid, col_conf_t *new_col) {
-    char *file = NULL;
+    char file[256];
     int rv = 0;
-    if (asprintf(&file, "%s/%s/%s/%s", LCM_CONTAINER_PATH, uuid, FILE_PATH, CONF_FILE_NAME) < 0) {
-        SAH_TRACEZ_ERROR(ME, "No memory available");
+
+    sprintf(file, "%s/%s/%s/%s", LCM_CONTAINER_PATH, uuid, FILE_PATH, CONF_FILE_NAME);
+    if (parse_col_config_file(file, new_col)) {
+        SAH_TRACEZ_ERROR(ME, "Failed to read collector config file");
         rv = 1;
     }
-    else {
-        if (parse_col_config_file(file, new_col)) {
-            SAH_TRACEZ_ERROR(ME, "Failed to read collector config file");
-            rv = 1;
-        }
-        free(file);
-    }
     return rv;
+}
+
+static void send_file_cb(amxp_timer_t* timer UNUSED, void* priv) {
+    col_conf_t *col = (col_conf_t *) priv;
+    SAH_TRACEZ_INFO(ME, "Col %s: Send File Interval reached", col->name);
+
+    // send file
+    agent_file_transfer(col);
+    update_dm_file(col);
 }
 
 // parse json file, add collector to list and add collector to data model
@@ -406,8 +473,14 @@ void register_col(const char *uuid) {
     col_conf_t *new_col = NULL;
     init_col(&new_col, uuid);
     if (!read_col_config_file(uuid, new_col)) {
+        /* Initialize File send timer */
+        amxp_timer_new(&new_col->file_send_timer, send_file_cb, new_col);
+        amxp_timer_set_interval(new_col->file_send_timer, new_col->file_send_interval * 1000);
+        amxp_timer_start(new_col->file_send_timer, new_col->file_send_interval * 1000);
+
         SAH_TRACEZ_INFO(ME, "Add new collector to list");
         amxc_llist_append(&col_lst, &new_col->it);
+        new_col->pos = amxc_llist_size(&col_lst);
         add_col_to_dm(new_col);
     }
     else {
@@ -422,59 +495,52 @@ void init_col_lst(void) {
 
 
 // returns future timestamp if volumetry max has been reached, 0 otherwise
-uint32_t update_col(const char *uuid, uint32_t size) {
+uint32_t update_col(col_conf_t *col, uint32_t size) {
     uint32_t ts_timestamp = 0;
     char time_buffer[256];
     time_t now = time(NULL);
     strftime(time_buffer, sizeof(time_buffer), "%FT%TZ", gmtime((time_t *) &now));
     SAH_TRACEZ_INFO(ME, "Current time [%lu]: %s", (unsigned long) now, time_buffer);
 
-    col_conf_t *col;
-    uint8_t pos = 1;
-    amxc_llist_for_each(it, (&col_lst)) {
-        col = amxc_container_of(it, col_conf_t, it);
-        if (strcmp(uuid, col->uuid) == 0) {
-            SAH_TRACEZ_INFO(ME, "Collector found on list");
-            if ((col->cur_bytes_per_day + size) >= col->max_bytes_per_day) {
-                SAH_TRACEZ_INFO(ME, "Max bytes per day reached. Collector %s stopped", col->name);
-                ts_timestamp =  now + (86400 - (now % 86400));
-            }
-            else if ((col->cur_bytes_per_hr + size) >= col->max_bytes_per_hr) {
-                SAH_TRACEZ_INFO(ME, "Max bytes per hour reached. Collector %s stopped", col->name);
-                ts_timestamp = now + (3600 - (now % 3600));
-            }
-            else if ((col->cur_bytes_per_min + size) >= col->max_bytes_per_min) {
-                SAH_TRACEZ_INFO(ME, "Max bytes per min reached. Collector %s stopped", col->name);
-                //SAH_TRACEZ_INFO(ME, "MaxAllowedBytesPerMin = %d, CurBytesPerMin = %d", col->max_bytes_per_min, col->cur_bytes_per_min);
-                ts_timestamp = now + (60 - (now % 60)); // start of next min ts
-            }
-            else if ((col->cur_bytes_per_sec + size) >= col->max_bytes_per_sec) {
-                SAH_TRACEZ_INFO(ME, "Max bytes per sec reached. Collector %s stopped", col->name);
-                ts_timestamp = now + 1; // start of next sec ts
-            }
-
-            if (ts_timestamp) {
-                SAH_TRACEZ_INFO(ME, "Future time [%lu]", (unsigned long) ts_timestamp);
-                //strftime(time_buffer, sizeof(time_buffer), "%FT%TZ", gmtime((time_t *) &ts_timestamp));
-                //SAH_TRACEZ_INFO(ME, "Start of next timeslot: %s", time_buffer);
-            }
-            else {
-                // update col dm ongoing ts
-                col->cur_bytes_per_sec += size;
-                col->cur_bytes_per_min += size;
-                col->cur_bytes_per_hr += size;
-                col->cur_bytes_per_day += size;
-                update_dm_ongoing_ts(col, pos);
-            }
-            return ts_timestamp;
-        }
-        pos++;
+    if ((col->cur_bytes_per_day + size) >= col->max_bytes_per_day) {
+        SAH_TRACEZ_INFO(ME, "Max bytes per day reached. Collector %s stopped", col->name);
+        ts_timestamp = now + (86400 - (now % 86400));
     }
-    SAH_TRACEZ_INFO(ME, "Collector not found on list");
-    return 0;
+    else if ((col->cur_bytes_per_hr + size) >= col->max_bytes_per_hr) {
+        SAH_TRACEZ_INFO(ME, "Max bytes per hour reached. Collector %s stopped", col->name);
+        ts_timestamp = now + (3600 - (now % 3600));
+    }
+    else if ((col->cur_bytes_per_min + size) >= col->max_bytes_per_min) {
+        SAH_TRACEZ_INFO(ME, "Max bytes per min reached. Collector %s stopped", col->name);
+        //SAH_TRACEZ_INFO(ME, "MaxAllowedBytesPerMin = %d, CurBytesPerMin = %d", col->max_bytes_per_min, col->cur_bytes_per_min);
+        ts_timestamp = now + (60 - (now % 60)); // start of next min ts
+    }
+    else if ((col->cur_bytes_per_sec + size) >= col->max_bytes_per_sec) {
+        SAH_TRACEZ_INFO(ME, "Max bytes per sec reached. Collector %s stopped", col->name);
+        ts_timestamp = now + 1; // start of next sec ts
+    }
+
+    if (ts_timestamp) {
+        SAH_TRACEZ_INFO(ME, "Future time [%lu]", (unsigned long) ts_timestamp);
+        //strftime(time_buffer, sizeof(time_buffer), "%FT%TZ", gmtime((time_t *) &ts_timestamp));
+        //SAH_TRACEZ_INFO(ME, "Start of next timeslot: %s", time_buffer);
+    }
+    else {
+        // update col dm ongoing ts
+        col->cur_bytes_per_sec += size;
+        col->cur_bytes_per_min += size;
+        col->cur_bytes_per_hr += size;
+        col->cur_bytes_per_day += size;
+        col->cur_msg_sent_per_sec++;
+        col->cur_msg_sent_per_min++;
+        col->cur_msg_sent_per_hr++;
+        col->cur_msg_sent_per_day++;
+        update_dm_ongoing_ts(col);
+    }
+    return ts_timestamp;
 }
 
-static void update_dm_stats(col_conf_t *col, uint8_t pos, const char *ts_type, uint8_t ts_size) {
+static void update_dm_stats(col_conf_t *col, const char *ts_type, uint8_t ts_size) {
     SAH_TRACEZ_INFO(ME, "Update data model stats");
 
     amxb_bus_ctx_t* bus_ctx = amxb_be_who_has("DataCollect.");
@@ -486,52 +552,44 @@ static void update_dm_stats(col_conf_t *col, uint8_t pos, const char *ts_type, u
     amxc_var_init(&req_paths);
     amxc_var_set_type(&req_paths, AMXC_VAR_ID_LIST);
     amxc_var_init(&ret);
-    SAH_TRACEZ_INFO(ME, "Update collector: %s", col->name);
 
-    char *path = NULL;
+    char path[256];
     for (int i = 0; i < ts_size; i++) {
-        if (asprintf(&path, "DataCollect.AhDSource.%d.AhDCPmessage.Stats.%s.TimeSlot-%d.", pos, ts_type, i + 1) < 0) {
-            SAH_TRACEZ_ERROR(ME, "No memory available");
-            return;
-        }
+        sprintf(path, "DataCollect.AhDSource.%d.AhDCPmessage.Stats.%s.TimeSlot-%d.", col->pos, ts_type, i + 1);
 
         req_path = amxc_var_add(amxc_htable_t, &req_paths, NULL);
         amxc_var_add_key(cstring_t, req_path, "path", path);
         params2 = amxc_var_add_key(amxc_htable_t, req_path, "oparameters", NULL);
         if (strcmp(ts_type, "PerSecond") == 0) {
             amxc_var_add_key(uint32_t, params2, "BytesSent", col->stats_per_sec.ts[i].bytes_sent);
+            amxc_var_add_key(uint32_t, params2, "MessagesSent", col->stats_per_sec.ts[i].msg_sent);
             //SAH_TRACEZ_INFO(ME, "BytesSent = %d", col->stats_per_sec.ts[i].bytes_sent);
         }
         else if (strcmp(ts_type, "PerMinute") == 0) {
             amxc_var_add_key(uint32_t, params2, "BytesSent", col->stats_per_min.ts[i].bytes_sent);
+            amxc_var_add_key(uint32_t, params2, "MessagesSent", col->stats_per_min.ts[i].msg_sent);
             SAH_TRACEZ_INFO(ME, "BytesSent = %d", col->stats_per_min.ts[i].bytes_sent);
         }
         else if (strcmp(ts_type, "PerHour") == 0) {
             amxc_var_add_key(uint32_t, params2, "BytesSent", col->stats_per_hr.ts[i].bytes_sent);
+            amxc_var_add_key(uint32_t, params2, "MessagesSent", col->stats_per_hr.ts[i].msg_sent);
             SAH_TRACEZ_INFO(ME, "BytesSent = %d", col->stats_per_hr.ts[i].bytes_sent);
         }
         else if (strcmp(ts_type, "PerDay") == 0) {
             amxc_var_add_key(uint32_t, params2, "BytesSent", col->stats_per_day.ts[i].bytes_sent);
+            amxc_var_add_key(uint32_t, params2, "MessagesSent", col->stats_per_day.ts[i].msg_sent);
             SAH_TRACEZ_INFO(ME, "BytesSent = %d", col->stats_per_day.ts[i].bytes_sent);
         }
 
-        free(path);
-        path = NULL;
-
     }
-    if (strcmp(ts_type, "PerMinute") == 0) {
-        if (asprintf(&path, "DataCollect.AhDSource.%d.AhDCPmessage.Stats.%s.TimeSlot-ongoing.", pos, ts_type) < 0) {
-            SAH_TRACEZ_ERROR(ME, "No memory available");
-            return;
-        }
+    if (strcmp(ts_type, "PerSecond") != 0) { // Do not update for PerSecond Stats
+        sprintf(path, "DataCollect.AhDSource.%d.AhDCPmessage.Stats.%s.TimeSlot-ongoing.", col->pos, ts_type);
 
         req_path = amxc_var_add(amxc_htable_t, &req_paths, NULL);
         amxc_var_add_key(cstring_t, req_path, "path", path);
         params2 = amxc_var_add_key(amxc_htable_t, req_path, "oparameters", NULL);
         amxc_var_add_key(uint32_t, params2, "BytesSent", 0);
-
-        free(path);
-        path = NULL;
+        amxc_var_add_key(uint32_t, params2, "MessagesSent", 0);
     }
 
     amxb_set_multiple(bus_ctx, 0, &req_paths, &ret, 5);
@@ -539,10 +597,10 @@ static void update_dm_stats(col_conf_t *col, uint8_t pos, const char *ts_type, u
     amxc_var_clean(&req_paths);
 }
 
-void update_dm_ongoing_ts(col_conf_t *col, uint8_t pos) {
+void update_dm_ongoing_ts(col_conf_t *col) {
     SAH_TRACEZ_INFO(ME, "Update ongoing timeslot");
     amxb_bus_ctx_t* bus_ctx = amxb_be_who_has("DataCollect.");
-    char *path = NULL;
+    char path[256];
     amxc_var_t ret;
     amxc_var_t req_paths;
     amxc_var_t* req_path = NULL;
@@ -553,18 +611,29 @@ void update_dm_ongoing_ts(col_conf_t *col, uint8_t pos) {
     amxc_var_init(&ret);
     SAH_TRACEZ_INFO(ME, "Update collector: %s", col->name);
 
-    if (asprintf(&path, "DataCollect.AhDSource.%d.AhDCPmessage.Stats.PerMinute.TimeSlot-ongoing.", pos) < 0) {
-        SAH_TRACEZ_ERROR(ME, "No memory available");
-        return;
-    }
+    sprintf(path, "DataCollect.AhDSource.%d.AhDCPmessage.Stats.PerMinute.TimeSlot-ongoing.", col->pos);
 
     req_path = amxc_var_add(amxc_htable_t, &req_paths, NULL);
     amxc_var_add_key(cstring_t, req_path, "path", path);
     params2 = amxc_var_add_key(amxc_htable_t, req_path, "oparameters", NULL);
     amxc_var_add_key(uint32_t, params2, "BytesSent", col->cur_bytes_per_min);
+    amxc_var_add_key(uint32_t, params2, "MessagesSent", col->cur_msg_sent_per_min);
 
-    free(path);
-    path = NULL;
+    sprintf(path, "DataCollect.AhDSource.%d.AhDCPmessage.Stats.PerHour.TimeSlot-ongoing.", col->pos);
+
+    req_path = amxc_var_add(amxc_htable_t, &req_paths, NULL);
+    amxc_var_add_key(cstring_t, req_path, "path", path);
+    params2 = amxc_var_add_key(amxc_htable_t, req_path, "oparameters", NULL);
+    amxc_var_add_key(uint32_t, params2, "BytesSent", col->cur_bytes_per_hr);
+    amxc_var_add_key(uint32_t, params2, "MessagesSent", col->cur_msg_sent_per_hr);
+
+    sprintf(path, "DataCollect.AhDSource.%d.AhDCPmessage.Stats.PerDay.TimeSlot-ongoing.", col->pos);
+
+    req_path = amxc_var_add(amxc_htable_t, &req_paths, NULL);
+    amxc_var_add_key(cstring_t, req_path, "path", path);
+    params2 = amxc_var_add_key(amxc_htable_t, req_path, "oparameters", NULL);
+    amxc_var_add_key(uint32_t, params2, "BytesSent", col->cur_bytes_per_day);
+    amxc_var_add_key(uint32_t, params2, "MessagesSent", col->cur_msg_sent_per_day);
 
     amxb_set_multiple(bus_ctx, 0, &req_paths, &ret, 5);
     amxc_var_clean(&ret);
@@ -574,67 +643,71 @@ void update_dm_ongoing_ts(col_conf_t *col, uint8_t pos) {
 void col_update_day_stats(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     SAH_TRACEZ_INFO(ME, "Update day stats");
     col_conf_t *col;
-    int pos = 1;
     amxc_llist_for_each(it, (&col_lst)) {
         col = amxc_container_of(it, col_conf_t, it);
         SAH_TRACEZ_INFO(ME, "Update collector: %s", col->name);
         for (int i = 9; i > 0; i--) {
             col->stats_per_day.ts[i].bytes_sent = col->stats_per_day.ts[i - 1].bytes_sent;
+            col->stats_per_day.ts[i].msg_sent = col->stats_per_day.ts[i - 1].msg_sent;
         }
         col->stats_per_day.ts[0].bytes_sent = col->cur_bytes_per_day;
+        col->stats_per_day.ts[0].msg_sent = col->cur_msg_sent_per_day;
         col->cur_bytes_per_day = 0;
-        update_dm_stats(col, pos, "PerDay", 10);
-        pos++;
+        col->cur_msg_sent_per_day = 0;
+        update_dm_stats(col, "PerDay", 10);
     }
 }
 
 void col_update_hr_stats(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     SAH_TRACEZ_INFO(ME, "Update hr stats");
     col_conf_t *col;
-    int pos = 1;
     amxc_llist_for_each(it, (&col_lst)) {
         col = amxc_container_of(it, col_conf_t, it);
         SAH_TRACEZ_INFO(ME, "Update collector: %s", col->name);
         for (int i = 23; i > 0; i--) {
             col->stats_per_hr.ts[i].bytes_sent = col->stats_per_hr.ts[i - 1].bytes_sent;
+            col->stats_per_hr.ts[i].msg_sent = col->stats_per_hr.ts[i - 1].msg_sent;
         }
         col->stats_per_hr.ts[0].bytes_sent = col->cur_bytes_per_hr;
+        col->stats_per_hr.ts[0].msg_sent = col->cur_msg_sent_per_hr;
         col->cur_bytes_per_hr = 0;
-        update_dm_stats(col, pos, "PerHour", 24);
-        pos++;
+        col->cur_msg_sent_per_hr = 0;
+        update_dm_stats(col, "PerHour", 24);
     }
 }
 
 void col_update_min_stats(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     SAH_TRACEZ_INFO(ME, "Update min stats");
     col_conf_t *col;
-    int pos = 1;
     amxc_llist_for_each(it, (&col_lst)) {
         col = amxc_container_of(it, col_conf_t, it);
         SAH_TRACEZ_INFO(ME, "Update collector: %s", col->name);
         for (int i = 9; i > 0; i--) {
             col->stats_per_min.ts[i].bytes_sent = col->stats_per_min.ts[i - 1].bytes_sent;
+            col->stats_per_min.ts[i].msg_sent = col->stats_per_min.ts[i - 1].msg_sent;
         }
         col->stats_per_min.ts[0].bytes_sent = col->cur_bytes_per_min;
+       col->stats_per_min.ts[0].msg_sent = col->cur_msg_sent_per_min;
         col->cur_bytes_per_min = 0;
-        update_dm_stats(col, pos, "PerMinute", 10);
-        pos++;
+        col->cur_msg_sent_per_min = 0;
+        update_dm_stats(col, "PerMinute", 10);
     }
 }
 
 void col_update_sec_stats(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     //SAH_TRACEZ_INFO(ME, "Update sec stats");
     col_conf_t *col;
-    int pos = 1;
     amxc_llist_for_each(it, (&col_lst)) {
         col = amxc_container_of(it, col_conf_t, it);
         SAH_TRACEZ_INFO(ME, "Update collector: %s", col->name);
         for (int i = 4; i > 0; i--) {
             col->stats_per_sec.ts[i].bytes_sent = col->stats_per_sec.ts[i - 1].bytes_sent;
+            col->stats_per_sec.ts[i].msg_sent = col->stats_per_sec.ts[i - 1].msg_sent;
         }
         col->stats_per_sec.ts[0].bytes_sent = col->cur_bytes_per_sec;
-        update_dm_stats(col, pos, "PerSecond", 5);
-        pos++;
+        col->stats_per_sec.ts[0].msg_sent = col->cur_msg_sent_per_sec;
+        update_dm_stats(col, "PerSecond", 5);
         col->cur_bytes_per_sec = 0;
+        col->cur_msg_sent_per_sec = 0;
     }
 }
