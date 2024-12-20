@@ -62,16 +62,16 @@
 
 static const cstring_t ftx_get_request_type_string(uint32_t type) {
     switch(type) {
-        case ftx_request_type_upload: return "upload";
-        case ftx_request_type_download: return "download";
-        case ftx_request_type_info: return "info";
-        default: break;
+    case ftx_request_type_upload: return "upload";
+    case ftx_request_type_download: return "download";
+    case ftx_request_type_info: return "info";
+    default: break;
     }
     return "undefined";
 }
 
 static bool agent_file_transfer_cb(ftx_request_t* req, void* userdata) {
-    SAH_TRACEZ_INFO(ME,"File transfer callback");
+    SAH_TRACEZ_INFO(ME, "File transfer callback");
     ftx_error_code_t error_code;
     amxc_ts_t* ts_req;
     amxc_ts_t* ts_start;
@@ -99,27 +99,26 @@ static bool agent_file_transfer_cb(ftx_request_t* req, void* userdata) {
     wait_nsec = (ts_start->sec - ts_req->sec) * 1000000000 + (ts_start->nsec - ts_req->nsec);
     tx_nsec = (ts_end->sec - ts_start->sec) * 1000000000 + (ts_end->nsec - ts_start->nsec);
 
-    SAH_TRACEZ_INFO(ME,"\n%s >>>>>>>>>>>>>>>>>\n", __FUNCTION__);
-    SAH_TRACEZ_INFO(ME,"%s request type     : %u (%s)\n", __FUNCTION__, ftx_request_get_type(req), ftx_get_request_type_string(ftx_request_get_type(req)));
-    SAH_TRACEZ_INFO(ME,"%s error code       : %u (%s)\n", __FUNCTION__, error_code, (error_code == ftx_error_code_no_error) ? "success" : "failure");
-    SAH_TRACEZ_INFO(ME,"%s content type     : %s\n", __FUNCTION__, ftx_request_get_content_type(req));
-    SAH_TRACEZ_INFO(ME,"%s file size bytes  : %u\n", __FUNCTION__, ftx_request_get_file_size(req));
-    SAH_TRACEZ_INFO(ME,"%s error reason     : %s\n", __FUNCTION__, ftx_request_get_error_reason(req));
-    SAH_TRACEZ_INFO(ME,"%s time req         : %s\n", __FUNCTION__, time_req_str);
-    SAH_TRACEZ_INFO(ME,"%s time start       : %s\n", __FUNCTION__, time_start_str);
-    SAH_TRACEZ_INFO(ME,"%s time end         : %s\n", __FUNCTION__, time_end_str);
-    SAH_TRACEZ_INFO(ME,"%s user data        : %s\n", __FUNCTION__, userdata ? (char*) userdata : "");
-    SAH_TRACEZ_INFO(ME,"%s duration wait ms : " "%" PRId64 "\n", __FUNCTION__, wait_nsec / 1000000);
-    SAH_TRACEZ_INFO(ME,"%s duration tx ms   : " "%" PRId64 "\n", __FUNCTION__, tx_nsec / 1000000);
-    SAH_TRACEZ_INFO(ME,"%s <<<<<<<<<<<<<<<<<\n", __FUNCTION__);
+    SAH_TRACEZ_INFO(ME, "\n%s >>>>>>>>>>>>>>>>>\n", __FUNCTION__);
+    SAH_TRACEZ_INFO(ME, "%s request type     : %u (%s)\n", __FUNCTION__, ftx_request_get_type(req), ftx_get_request_type_string(ftx_request_get_type(req)));
+    SAH_TRACEZ_INFO(ME, "%s error code       : %u (%s)\n", __FUNCTION__, error_code, (error_code == ftx_error_code_no_error) ? "success" : "failure");
+    SAH_TRACEZ_INFO(ME, "%s content type     : %s\n", __FUNCTION__, ftx_request_get_content_type(req));
+    SAH_TRACEZ_INFO(ME, "%s file size bytes  : %u\n", __FUNCTION__, ftx_request_get_file_size(req));
+    SAH_TRACEZ_INFO(ME, "%s error reason     : %s\n", __FUNCTION__, ftx_request_get_error_reason(req));
+    SAH_TRACEZ_INFO(ME, "%s time req         : %s\n", __FUNCTION__, time_req_str);
+    SAH_TRACEZ_INFO(ME, "%s time start       : %s\n", __FUNCTION__, time_start_str);
+    SAH_TRACEZ_INFO(ME, "%s time end         : %s\n", __FUNCTION__, time_end_str);
+    SAH_TRACEZ_INFO(ME, "%s user data        : %s\n", __FUNCTION__, userdata ? (char*) userdata : "");
+    SAH_TRACEZ_INFO(ME, "%s duration wait ms : " "%" PRId64 "\n", __FUNCTION__, wait_nsec / 1000000);
+    SAH_TRACEZ_INFO(ME, "%s duration tx ms   : " "%" PRId64 "\n", __FUNCTION__, tx_nsec / 1000000);
+    SAH_TRACEZ_INFO(ME, "%s <<<<<<<<<<<<<<<<<\n", __FUNCTION__);
 
 
-    char *file_path = (char *) userdata;
+    char* file_path = (char*) userdata;
     // remove file
-    if (remove(file_path) == 0) {
+    if(remove(file_path) == 0) {
         SAH_TRACEZ_INFO(ME, "File removed successfully");
-    }
-    else {
+    } else {
         SAH_TRACEZ_INFO(ME, "Unable to remove file");
     }
     free(file_path);
@@ -128,8 +127,8 @@ static bool agent_file_transfer_cb(ftx_request_t* req, void* userdata) {
     return true;
 }
 
-void agent_file_transfer(col_conf_t *col) {
-    SAH_TRACEZ_INFO(ME,"Col %s: File transfer", col->name);
+void agent_file_transfer(col_conf_t* col) {
+    SAH_TRACEZ_INFO(ME, "Col %s: File transfer", col->name);
 
     //init size
     col->file_cur_size = 0;
@@ -145,32 +144,30 @@ void agent_file_transfer(col_conf_t *col) {
     char new_file_name[512];
 
     sprintf(old_file_name, "%s/%s/%s/%s", LCM_CONTAINER_PATH, col->uuid, BASE_PATH, FILE_NAME);
-    const char *dev_sn = get_deviceinfo_serialnumber();
-    if (dev_sn && strcmp(dev_sn, "")) { // if different of empty string
+    const char* dev_sn = get_deviceinfo_serialnumber();
+    if(dev_sn && strcmp(dev_sn, "")) {   // if different of empty string
         time_t now = time(NULL);
         sprintf(file_name, "datacollect_%s_%s_%lu.txt", dev_sn, col->uuid, (unsigned long) now);
 
         // add SN, UUID and current timestamp to file name
         sprintf(new_file_name, "%s/%s/%s/%s", LCM_CONTAINER_PATH, col->uuid, BASE_PATH, file_name);
-        if (rename(old_file_name, new_file_name) == 0) {
+        if(rename(old_file_name, new_file_name) == 0) {
             SAH_TRACEZ_INFO(ME, "File renamed successfully to %s", new_file_name);
-        }
-        else {
+        } else {
             SAH_TRACEZ_INFO(ME, "Unable to rename file");
         }
-    }
-    else {
+    } else {
         SAH_TRACEZ_INFO(ME, "Problem with SerialNumber");
     }
 
-    if (col->file_ahdcp_url) {
+    if(col->file_ahdcp_url) {
         when_false_trace((strlen(col->file_ahdcp_url) < 2048), fail, ERROR, "URL MaximumSize is 2048");
     }
     when_false_trace((strlen(username) < 256), fail, ERROR, "Username MaximumSize is 256");
     when_false_trace((strlen(password) < 256), fail, ERROR, "Password MaximumSize is 256");
 
     when_failed_trace(ftx_request_new(&request, ftx_request_type_upload, agent_file_transfer_cb), fail, ERROR, "Could not allocate memory.");
-    if (col->file_ahdcp_url) {
+    if(col->file_ahdcp_url) {
         when_failed_trace(ftx_request_set_url(request, col->file_ahdcp_url), fail, ERROR, "URL does not set.");
     }
     when_failed_trace(ftx_request_set_credentials(request, ftx_authentication_any, username, password), fail, ERROR, "Credentials Error.");
@@ -180,10 +177,10 @@ void agent_file_transfer(col_conf_t *col) {
     when_failed_trace(ftx_request_set_upload_method(request, ftx_upload_method_post), fail, ERROR, "Could not set HTTP method.");
     when_failed_trace(ftx_request_set_http_multipart_form_data(request, "file", file_name, "application/octet-stream"), fail, ERROR, "Could not set HTTP multipart.");
 
-    if (col->file_ahdcp_url && (strstr(col->file_ahdcp_url, "https://") != NULL)) {
+    if(col->file_ahdcp_url && (strstr(col->file_ahdcp_url, "https://") != NULL)) {
         int rc = -1;
         char ca_cert_path[254];
-        if (col->file_ahdcp_crt_name) {
+        if(col->file_ahdcp_crt_name) {
             when_str_empty_trace(col->file_ahdcp_crt_name, fail, ERROR, "CA Certificate is not defined");
             sprintf(ca_cert_path, "%s/%s/%s/%s", LCM_CONTAINER_PATH, col->uuid, CRT_PATH, col->file_ahdcp_crt_name);
             rc = ftx_request_set_ca_certificates(request, ca_cert_path, NULL);
@@ -202,33 +199,36 @@ fail:
 static void agent_file_wait_timer_cb(amxp_timer_t* timer, void* priv) {
     SAH_TRACEZ_INFO(ME, "Wait time is over");
     amxp_timer_delete(&timer); // delete timer
-    col_conf_t *col = (col_conf_t *) priv;
+    col_conf_t* col = (col_conf_t*) priv;
+    agent_dm_update_status(col->ahdcpfile_obj, "Enabled");
     col->file_wait_timer = NULL;
 }
 
-static void agent_file_write(col_conf_t *col, const char *msg, uint32_t msg_len) {
-    if (col->file_wait_timer) {
+static void agent_file_write(col_conf_t* col, const char* msg, uint32_t msg_len) {
+    if(col->file_wait_timer) {
         SAH_TRACEZ_INFO(ME, "Col %s: Can't write to file. File wait timer still on", col->name);
         return;
     }
+    uint32_t file_max_allowed_size = agent_dm_get_ahdcpfile_config_param(col, "MaxFileSize");
+    uint32_t file_wait_interval = agent_dm_get_ahdcpfile_config_param(col, "WaitInterval");
 
-    if (col->file_cur_size + msg_len >= col->file_max_allowed_size) {
+    if(col->file_cur_size + msg_len >= file_max_allowed_size) {
         SAH_TRACEZ_INFO(ME, "Col %s: File max size reached", col->name);
         // if max volume reached start wait timer
         amxp_timer_new(&col->file_wait_timer, agent_file_wait_timer_cb, col);
-        amxp_timer_start(col->file_wait_timer, col->file_wait_interval * 1000);
+        amxp_timer_start(col->file_wait_timer, file_wait_interval * 1000);
 
         // send file
         agent_file_transfer(col);
-    }
-    else {
+        agent_dm_update_status(col->ahdcpfile_obj, "Stopped");
+    } else {
         SAH_TRACEZ_INFO(ME, "Col %s: write message to file", col->name);
         char file_path[232];
         sprintf(file_path, "%s/%s/%s/%s", LCM_CONTAINER_PATH, col->uuid, BASE_PATH, FILE_NAME);
-        FILE *fp = fopen(file_path, "a"); 
-        if (fp) {
+        FILE* fp = fopen(file_path, "a");
+        if(fp) {
             SAH_TRACEZ_INFO(ME, "File opened");
-            if (fprintf(fp, "%s\n", msg) > 0) {
+            if(fprintf(fp, "%s\n", msg) > 0) {
                 fflush(fp);
                 col->file_cur_size += (msg_len + 1);
                 SAH_TRACEZ_INFO(ME, "Wrote message to file");
@@ -238,7 +238,7 @@ static void agent_file_write(col_conf_t *col, const char *msg, uint32_t msg_len)
     }
 }
 
-void update_dm_file(col_conf_t *col) {
+void update_dm_file(col_conf_t* col) {
     SAH_TRACEZ_INFO(ME, "Col %s: Update data model Stats of file-based AhDCP", col->name);
     amxb_bus_ctx_t* bus_ctx = amxb_be_who_has("DataCollect.");
     char path[256];
@@ -264,7 +264,15 @@ void update_dm_file(col_conf_t *col) {
     amxc_var_clean(&req_paths);
 }
 
-void file_based_update(col_conf_t *col, const char *msg, uint32_t msg_len) {
+void file_based_update(col_conf_t* col, const char* msg, uint32_t msg_len) {
     agent_file_write(col, msg, msg_len);
     update_dm_file(col);
+}
+
+bool agent_get_ahdcpfile_enables(col_conf_t* col) {
+    bool agent_enable = amxd_object_get_value(bool, col->agent_obj, "Enable", NULL);
+    bool ahdsource_enable = amxd_object_get_value(bool, col->ahdsource_obj, "Enable", NULL);
+    bool ahdcpfile_enable = amxd_object_get_value(bool, col->ahdcpfile_obj, "Enable", NULL);
+
+    return agent_enable & ahdsource_enable & ahdcpfile_enable;
 }

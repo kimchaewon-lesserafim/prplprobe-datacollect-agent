@@ -58,25 +58,43 @@
 
 #define ME "events"
 
-
 void _agent_enable_changed(UNUSED const char* const sig_name,
-                              const amxc_var_t* const data,
-                              UNUSED void* const priv) {
-    agent_status_e status;
+                           const amxc_var_t* const data,
+                           UNUSED void* const priv) {
 
-    USER_TRACE_INFO(TRACE_CAT_SYSTEM, "The Data collection process changes from \"%d\" to \"%d\"",
-                    GETP_BOOL(data, "parameters.Enable.from"),
-                    GETP_BOOL(data, "parameters.Enable.to"));
+    amxc_var_dump(data, STDOUT_FILENO);
+    amxd_dm_t* dm = agent_get_dm();
+    amxd_object_t* object = amxd_dm_signal_get_object(dm, data);
+    const char* object_name = amxd_object_get_name(object, AMXD_OBJECT_NAMED);
+    SAH_TRACEZ_INFO(ME, "Enable changed for Object %s", object_name);
 
-    if(GETP_BOOL(data, "parameters.Enable.to")) {
-        // do something here
-        status = AGENT_ENABLED;
+    if(strcmp(object_name, "DataCollect") == 0) {
+        agent_status_e status;
+
+        USER_TRACE_INFO(TRACE_CAT_SYSTEM, "The Data collection process changes from \"%d\" to \"%d\"",
+                        GETP_BOOL(data, "parameters.Enable.from"),
+                        GETP_BOOL(data, "parameters.Enable.to"));
+
+        if(GETP_BOOL(data, "parameters.Enable.to")) {
+            // do something here
+            status = AGENT_ENABLED;
+        } else {
+            // do something here
+            status = AGENT_DISABLED;
+        }
+
+        agent_set_status(status);
     } else {
-        // do something here
-        status = AGENT_DISABLED;
-    }
+        SAH_TRACEZ_INFO(ME, "Enable parameter changed from \"%d\" to \"%d\"",
+                        GETP_BOOL(data, "parameters.Enable.from"),
+                        GETP_BOOL(data, "parameters.Enable.to"));
 
-    agent_set_status(status);
+        if(GETP_BOOL(data, "parameters.Enable.to")) {
+            agent_dm_update_status(object, "Enabled");
+        } else {
+            agent_dm_update_status(object, "Disabled");
+        }
+    }
 
     return;
 }

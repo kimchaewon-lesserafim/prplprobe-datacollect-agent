@@ -85,13 +85,25 @@ amxd_object_t* agent_get_root_object(void) {
     return root_object;
 }
 
+amxd_object_t* agent_get_object(const char* path);
+amxd_object_t* agent_get_object(const char* path) {
+    amxd_object_t* object = NULL;
+
+    when_str_empty(path, exit);
+    object = amxd_dm_findf(agent_get_dm(), "%s", path);
+
+exit:
+    return object;
+}
+
+
 bool agent_get_enable(void) {
     return amxd_object_get_value(bool, agent_get_root_object(), "Enable", NULL);
 }
 
 static void agent_synchronized_done(UNUSED const char* const sig_name,
-                                       UNUSED const amxc_var_t* const data,
-                                       UNUSED void* const priv) {
+                                    UNUSED const amxc_var_t* const data,
+                                    UNUSED void* const priv) {
     const char* time_obj = "Time.";
     amxb_bus_ctx_t* ctx = amxb_be_who_has(time_obj);
 
@@ -226,12 +238,46 @@ exit:
     amxd_trans_delete(&transaction);
 }
 
+// Used to update Status of AhDSource or a specific flow
+void agent_dm_update_status(amxd_object_t* obj, const char* status) {
+    amxd_dm_t* dm = agent_get_dm();
+    amxd_trans_t trans;
+
+    amxd_trans_init(&trans);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+    amxd_trans_select_object(&trans, obj);
+    amxd_trans_set_value(cstring_t, &trans, "Status", status);
+    amxd_trans_apply(&trans, dm);
+
+    amxd_trans_clean(&trans);
+}
+
+//void agent_set_dm_param_uint32(const char* path, const char* status) {
+//    amxd_dm_t* dm = agent_get_dm();
+//    if(dm == NULL) {
+//        SAH_TRACEZ_INFO(ME, "dm is NULL");
+//    }
+//    amxd_trans_t trans;
+//    amxd_object_t* object = NULL;
+//    object = amxd_object_findf(amxd_dm_get_root(dm), "%s", path);
+//    if (object == NULL) {
+//        SAH_TRACEZ_INFO(ME, "Object is NULL");
+//    }
+//
+//    amxd_trans_init(&trans);
+//    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+//    amxd_trans_select_object(&trans, obj);
+//    amxd_trans_set_value(cstring_t, &trans, "Status", status);
+//    amxd_trans_apply(&trans, dm);
+//
+//    amxd_trans_clean(&trans);
+//}
+
 int _agent_main(int reason,
-                   amxd_dm_t* dm,
-                   amxo_parser_t* parser) {
+                amxd_dm_t* dm,
+                amxo_parser_t* parser) {
     int rv = -1;
     SAH_TRACEZ_INFO(ME, "entry point %s, reason: %d", __func__, reason);
-    SAH_TRACEZ_ERROR(ME, "entry point %s, reason: %d", __func__, reason);
 
     switch(reason) {
     case AMXO_START:     // START

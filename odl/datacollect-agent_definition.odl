@@ -13,7 +13,7 @@
         *
         * @version 1.0
         */
-        %persistent bool Enable;
+        %persistent bool Enable = true;
 
         /**
         * Indicates the status of the DataCollect Collection mechanism. Enumeration of:
@@ -23,8 +23,8 @@
         *
         * @version 1.0
         */
-        %read-only string Status {
-            default "Disabled";
+        %persistent %read-only string Status {
+            default "Enabled";
             on action validate call check_enum ["Disabled", "Enabled", "Error"];
         }
 
@@ -38,7 +38,7 @@
                 on action validate call check_maximum_length 64;
             }
             %persistent bool Enable = true;
-            %read-only string Status {
+            %persistent %read-only string Status {
                 default "Enabled";
                 on action validate call check_enum
                     ["Disabled", "Enabled", "Error"];
@@ -50,29 +50,25 @@
                     userflags %upc;
                     on action validate call check_maximum_length 64;
                 }
-                %read-only string Status {
+                %persistent %read-only string Status {
                     default "Enabled";
                     on action validate call check_enum
-                        ["Disabled", "Enabled", "Error"];
+                        ["Disabled", "Enabled", "Stopped", "Error"];
                 }
-                %read-only string Type {
+                %persistent %read-only string Type {
                     default "message-based";
                     on action validate call check_enum
                         ["file-based", "message-based", "Error"];
                 }
                 %persistent object Config {
                     %persistent bool AutomaticRestartEnable;
-                    %persistent uint32 MaxAllowedBytesPerSecond;
-                    %persistent uint32 MaxAllowedBytesPerMinute;
-                    %persistent uint32 MaxAllowedBytesPerHour;
-                    %persistent uint32 MaxAllowedBytesPerDay;
+                    %persistent int32 MaxAllowedBytesPerSecond;
+                    %persistent int32 MaxAllowedBytesPerMinute;
+                    %persistent int32 MaxAllowedBytesPerHour;
+                    %persistent int32 MaxAllowedBytesPerDay;
                 }
-                 %persistent object Stats {
-
+                %persistent object Stats {
                     %persistent object PerSecond {
-                        %persistent uint32 MinBytesSent;
-                        %persistent uint32 MaxBytesSent;
-                        %persistent uint32 AvgBytesSent;
                         %persistent object TimeSlot-1 {
                             %persistent uint32 BytesSent;
                             %persistent uint32 MessagesSent;
@@ -95,9 +91,6 @@
                         }
                     }
                     %persistent object PerMinute {
-                        %persistent uint32 MinBytesSent;
-                        %persistent uint32 MaxBytesSent;
-                        %persistent uint32 AvgBytesSent;
                         %persistent object TimeSlot-ongoing {
                             %persistent uint32 BytesSent;
                             %persistent uint32 MessagesSent;
@@ -144,9 +137,6 @@
                         }
                     }
                     %persistent object PerHour {
-                        %persistent uint32 MinBytesSent;
-                        %persistent uint32 MaxBytesSent;
-                        %persistent uint32 AvgBytesSent;
                         %persistent object TimeSlot-ongoing {
                             %persistent uint32 BytesSent;
                             %persistent uint32 MessagesSent;
@@ -249,52 +239,247 @@
                         }
                     }
                     %persistent object PerDay {
-                        %persistent uint32 MinBytesSent;
-                        %persistent uint32 MaxBytesSent;
-                        %persistent uint32 AvgBytesSent;
                         %persistent object TimeSlot-ongoing {
                             %persistent uint32 BytesSent;
                             %persistent uint32 MessagesSent;
+                            %persistent uint32 MinBytesSentPerSecond;
+                            %persistent uint32 MaxBytesSentPerSecond;
+                            %persistent double AvgBytesSentPerSecond;
+                            %persistent uint32 MinBytesSentPerMinute;
+                            %persistent uint32 MaxBytesSentPerMinute;
+                            %persistent double AvgBytesSentPerMinute;
+                            %persistent uint32 MinBytesSentPerHour;
+                            %persistent uint32 MaxBytesSentPerHour;
+                            %persistent double AvgBytesSentPerHour;
+                            %persistent uint32 MinMessagesSentPerSecond;
+                            %persistent uint32 MaxMessagesSentPerSecond;
+                            %persistent double AvgMessagesSentPerSecond;
+                            %persistent uint32 MinMessagesSentPerMinute;
+                            %persistent uint32 MaxMessagesSentPerMinute;
+                            %persistent double AvgMessagesSentPerMinute;
+                            %persistent uint32 MinMessagesSentPerHour;
+                            %persistent uint32 MaxMessagesSentPerHour;
+                            %persistent double AvgMessagesSentPerHour;
                         }
                         %persistent object TimeSlot-1 {
                             %persistent uint32 BytesSent;
                             %persistent uint32 MessagesSent;
+                            %persistent uint32 MinBytesSentPerSecond;
+                            %persistent uint32 MaxBytesSentPerSecond;
+                            %persistent double AvgBytesSentPerSecond;
+                            %persistent uint32 MinBytesSentPerMinute;
+                            %persistent uint32 MaxBytesSentPerMinute;
+                            %persistent double AvgBytesSentPerMinute;
+                            %persistent uint32 MinBytesSentPerHour;
+                            %persistent uint32 MaxBytesSentPerHour;
+                            %persistent double AvgBytesSentPerHour;
+                            %persistent uint32 MinMessagesSentPerSecond;
+                            %persistent uint32 MaxMessagesSentPerSecond;
+                            %persistent double AvgMessagesSentPerSecond;
+                            %persistent uint32 MinMessagesSentPerMinute;
+                            %persistent uint32 MaxMessagesSentPerMinute;
+                            %persistent double AvgMessagesSentPerMinute;
+                            %persistent uint32 MinMessagesSentPerHour;
+                            %persistent uint32 MaxMessagesSentPerHour;
+                            %persistent double AvgMessagesSentPerHour;
                         }
                         %persistent object TimeSlot-2 {
                             %persistent uint32 BytesSent;
                             %persistent uint32 MessagesSent;
+                            %persistent uint32 MinBytesSentPerSecond;
+                            %persistent uint32 MaxBytesSentPerSecond;
+                            %persistent double AvgBytesSentPerSecond;
+                            %persistent uint32 MinBytesSentPerMinute;
+                            %persistent uint32 MaxBytesSentPerMinute;
+                            %persistent double AvgBytesSentPerMinute;
+                            %persistent uint32 MinBytesSentPerHour;
+                            %persistent uint32 MaxBytesSentPerHour;
+                            %persistent double AvgBytesSentPerHour;
+                            %persistent uint32 MinMessagesSentPerSecond;
+                            %persistent uint32 MaxMessagesSentPerSecond;
+                            %persistent double AvgMessagesSentPerSecond;
+                            %persistent uint32 MinMessagesSentPerMinute;
+                            %persistent uint32 MaxMessagesSentPerMinute;
+                            %persistent double AvgMessagesSentPerMinute;
+                            %persistent uint32 MinMessagesSentPerHour;
+                            %persistent uint32 MaxMessagesSentPerHour;
+                            %persistent double AvgMessagesSentPerHour;
                         }
                         %persistent object TimeSlot-3 {
                             %persistent uint32 BytesSent;
                             %persistent uint32 MessagesSent;
+                            %persistent uint32 MinBytesSentPerSecond;
+                            %persistent uint32 MaxBytesSentPerSecond;
+                            %persistent double AvgBytesSentPerSecond;
+                            %persistent uint32 MinBytesSentPerMinute;
+                            %persistent uint32 MaxBytesSentPerMinute;
+                            %persistent double AvgBytesSentPerMinute;
+                            %persistent uint32 MinBytesSentPerHour;
+                            %persistent uint32 MaxBytesSentPerHour;
+                            %persistent double AvgBytesSentPerHour;
+                            %persistent uint32 MinMessagesSentPerSecond;
+                            %persistent uint32 MaxMessagesSentPerSecond;
+                            %persistent double AvgMessagesSentPerSecond;
+                            %persistent uint32 MinMessagesSentPerMinute;
+                            %persistent uint32 MaxMessagesSentPerMinute;
+                            %persistent double AvgMessagesSentPerMinute;
+                            %persistent uint32 MinMessagesSentPerHour;
+                            %persistent uint32 MaxMessagesSentPerHour;
+                            %persistent double AvgMessagesSentPerHour;
                         }
                         %persistent object TimeSlot-4 {
                             %persistent uint32 BytesSent;
                             %persistent uint32 MessagesSent;
+                            %persistent uint32 MinBytesSentPerSecond;
+                            %persistent uint32 MaxBytesSentPerSecond;
+                            %persistent double AvgBytesSentPerSecond;
+                            %persistent uint32 MinBytesSentPerMinute;
+                            %persistent uint32 MaxBytesSentPerMinute;
+                            %persistent double AvgBytesSentPerMinute;
+                            %persistent uint32 MinBytesSentPerHour;
+                            %persistent uint32 MaxBytesSentPerHour;
+                            %persistent double AvgBytesSentPerHour;
+                            %persistent uint32 MinMessagesSentPerSecond;
+                            %persistent uint32 MaxMessagesSentPerSecond;
+                            %persistent double AvgMessagesSentPerSecond;
+                            %persistent uint32 MinMessagesSentPerMinute;
+                            %persistent uint32 MaxMessagesSentPerMinute;
+                            %persistent double AvgMessagesSentPerMinute;
+                            %persistent uint32 MinMessagesSentPerHour;
+                            %persistent uint32 MaxMessagesSentPerHour;
+                            %persistent double AvgMessagesSentPerHour;
                         }
                         %persistent object TimeSlot-5 {
                             %persistent uint32 BytesSent;
                             %persistent uint32 MessagesSent;
+                            %persistent uint32 MinBytesSentPerSecond;
+                            %persistent uint32 MaxBytesSentPerSecond;
+                            %persistent double AvgBytesSentPerSecond;
+                            %persistent uint32 MinBytesSentPerMinute;
+                            %persistent uint32 MaxBytesSentPerMinute;
+                            %persistent double AvgBytesSentPerMinute;
+                            %persistent uint32 MinBytesSentPerHour;
+                            %persistent uint32 MaxBytesSentPerHour;
+                            %persistent double AvgBytesSentPerHour;
+                            %persistent uint32 MinMessagesSentPerSecond;
+                            %persistent uint32 MaxMessagesSentPerSecond;
+                            %persistent double AvgMessagesSentPerSecond;
+                            %persistent uint32 MinMessagesSentPerMinute;
+                            %persistent uint32 MaxMessagesSentPerMinute;
+                            %persistent double AvgMessagesSentPerMinute;
+                            %persistent uint32 MinMessagesSentPerHour;
+                            %persistent uint32 MaxMessagesSentPerHour;
+                            %persistent double AvgMessagesSentPerHour;
                         }
                         %persistent object TimeSlot-6 {
                             %persistent uint32 BytesSent;
                             %persistent uint32 MessagesSent;
+                            %persistent uint32 MinBytesSentPerSecond;
+                            %persistent uint32 MaxBytesSentPerSecond;
+                            %persistent double AvgBytesSentPerSecond;
+                            %persistent uint32 MinBytesSentPerMinute;
+                            %persistent uint32 MaxBytesSentPerMinute;
+                            %persistent double AvgBytesSentPerMinute;
+                            %persistent uint32 MinBytesSentPerHour;
+                            %persistent uint32 MaxBytesSentPerHour;
+                            %persistent double AvgBytesSentPerHour;
+                            %persistent uint32 MinMessagesSentPerSecond;
+                            %persistent uint32 MaxMessagesSentPerSecond;
+                            %persistent double AvgMessagesSentPerSecond;
+                            %persistent uint32 MinMessagesSentPerMinute;
+                            %persistent uint32 MaxMessagesSentPerMinute;
+                            %persistent double AvgMessagesSentPerMinute;
+                            %persistent uint32 MinMessagesSentPerHour;
+                            %persistent uint32 MaxMessagesSentPerHour;
+                            %persistent double AvgMessagesSentPerHour;
                         }
                         %persistent object TimeSlot-7 {
                             %persistent uint32 BytesSent;
                             %persistent uint32 MessagesSent;
+                            %persistent uint32 MinBytesSentPerSecond;
+                            %persistent uint32 MaxBytesSentPerSecond;
+                            %persistent double AvgBytesSentPerSecond;
+                            %persistent uint32 MinBytesSentPerMinute;
+                            %persistent uint32 MaxBytesSentPerMinute;
+                            %persistent double AvgBytesSentPerMinute;
+                            %persistent uint32 MinBytesSentPerHour;
+                            %persistent uint32 MaxBytesSentPerHour;
+                            %persistent double AvgBytesSentPerHour;
+                            %persistent uint32 MinMessagesSentPerSecond;
+                            %persistent uint32 MaxMessagesSentPerSecond;
+                            %persistent double AvgMessagesSentPerSecond;
+                            %persistent uint32 MinMessagesSentPerMinute;
+                            %persistent uint32 MaxMessagesSentPerMinute;
+                            %persistent double AvgMessagesSentPerMinute;
+                            %persistent uint32 MinMessagesSentPerHour;
+                            %persistent uint32 MaxMessagesSentPerHour;
+                            %persistent double AvgMessagesSentPerHour;
                         }
                         %persistent object TimeSlot-8 {
                             %persistent uint32 BytesSent;
                             %persistent uint32 MessagesSent;
+                            %persistent uint32 MinBytesSentPerSecond;
+                            %persistent uint32 MaxBytesSentPerSecond;
+                            %persistent double AvgBytesSentPerSecond;
+                            %persistent uint32 MinBytesSentPerMinute;
+                            %persistent uint32 MaxBytesSentPerMinute;
+                            %persistent double AvgBytesSentPerMinute;
+                            %persistent uint32 MinBytesSentPerHour;
+                            %persistent uint32 MaxBytesSentPerHour;
+                            %persistent double AvgBytesSentPerHour;
+                            %persistent uint32 MinMessagesSentPerSecond;
+                            %persistent uint32 MaxMessagesSentPerSecond;
+                            %persistent double AvgMessagesSentPerSecond;
+                            %persistent uint32 MinMessagesSentPerMinute;
+                            %persistent uint32 MaxMessagesSentPerMinute;
+                            %persistent double AvgMessagesSentPerMinute;
+                            %persistent uint32 MinMessagesSentPerHour;
+                            %persistent uint32 MaxMessagesSentPerHour;
+                            %persistent double AvgMessagesSentPerHour;
                         }
                         %persistent object TimeSlot-9 {
                             %persistent uint32 BytesSent;
                             %persistent uint32 MessagesSent;
+                            %persistent uint32 MinBytesSentPerSecond;
+                            %persistent uint32 MaxBytesSentPerSecond;
+                            %persistent double AvgBytesSentPerSecond;
+                            %persistent uint32 MinBytesSentPerMinute;
+                            %persistent uint32 MaxBytesSentPerMinute;
+                            %persistent double AvgBytesSentPerMinute;
+                            %persistent uint32 MinBytesSentPerHour;
+                            %persistent uint32 MaxBytesSentPerHour;
+                            %persistent double AvgBytesSentPerHour;
+                            %persistent uint32 MinMessagesSentPerSecond;
+                            %persistent uint32 MaxMessagesSentPerSecond;
+                            %persistent double AvgMessagesSentPerSecond;
+                            %persistent uint32 MinMessagesSentPerMinute;
+                            %persistent uint32 MaxMessagesSentPerMinute;
+                            %persistent double AvgMessagesSentPerMinute;
+                            %persistent uint32 MinMessagesSentPerHour;
+                            %persistent uint32 MaxMessagesSentPerHour;
+                            %persistent double AvgMessagesSentPerHour;
                         }
                         %persistent object TimeSlot-10 {
                             %persistent uint32 BytesSent;
                             %persistent uint32 MessagesSent;
+                            %persistent uint32 MinBytesSentPerSecond;
+                            %persistent uint32 MaxBytesSentPerSecond;
+                            %persistent double AvgBytesSentPerSecond;
+                            %persistent uint32 MinBytesSentPerMinute;
+                            %persistent uint32 MaxBytesSentPerMinute;
+                            %persistent double AvgBytesSentPerMinute;
+                            %persistent uint32 MinBytesSentPerHour;
+                            %persistent uint32 MaxBytesSentPerHour;
+                            %persistent double AvgBytesSentPerHour;
+                            %persistent uint32 MinMessagesSentPerSecond;
+                            %persistent uint32 MaxMessagesSentPerSecond;
+                            %persistent double AvgMessagesSentPerSecond;
+                            %persistent uint32 MinMessagesSentPerMinute;
+                            %persistent uint32 MaxMessagesSentPerMinute;
+                            %persistent double AvgMessagesSentPerMinute;
+                            %persistent uint32 MinMessagesSentPerHour;
+                            %persistent uint32 MaxMessagesSentPerHour;
+                            %persistent double AvgMessagesSentPerHour;
                         }
                     }
                 }
@@ -305,12 +490,12 @@
                     userflags %upc;
                     on action validate call check_maximum_length 64;
                 }
-                %read-only string Status {
+                %persistent %read-only string Status {
                     default "Enabled";
                     on action validate call check_enum
-                        ["Disabled", "Enabled", "Error"];
+                        ["Disabled", "Enabled", "Stopped", "Error"];
                 }
-                %read-only string Type {
+                %persistent %read-only string Type {
                     default "file-based";
                     on action validate call check_enum
                         ["file-based", "Error"];

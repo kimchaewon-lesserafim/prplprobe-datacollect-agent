@@ -60,10 +60,10 @@
 
 device_info_t deviceinfo = {NULL};
 
-static void dc_agent_deviceinfo_update(char **field, const char *new_value) {
-    if (new_value) {
+static void dc_agent_deviceinfo_update(char** field, const char* new_value) {
+    if(new_value) {
         *field = strdup(new_value);
-        if (!*field) {
+        if(!*field) {
             SAH_TRACEZ_ERROR(ME, "Failed to update deviceinfo, not enough memory");
         }
     }
@@ -72,7 +72,7 @@ static void dc_agent_deviceinfo_update(char **field, const char *new_value) {
 static void dc_agent_deviceinfo_get(void) {
     const char* deviceinfo_obj = "DeviceInfo.";
     amxb_bus_ctx_t* ctx = amxb_be_who_has(deviceinfo_obj);
-    if (!ctx) {
+    if(!ctx) {
         SAH_TRACEZ_ERROR(ME, "Cannot retrieve bus ctx");
         return;
     }
@@ -119,7 +119,7 @@ void dc_agent_deviceinfo_init(void) {
     deviceinfo.product_class = NULL;
     deviceinfo.external_id = NULL;
 
-    dc_agent_deviceinfo_get(); 
+    dc_agent_deviceinfo_get();
 }
 
 void dc_agent_deviceinfo_cleanup(void) {
@@ -146,6 +146,6 @@ void dc_agent_deviceinfo_cleanup(void) {
     deviceinfo.external_id = NULL;
 }
 
-const char *get_deviceinfo_serialnumber(void) {
+const char* get_deviceinfo_serialnumber(void) {
     return !deviceinfo.serial_number ? "" : deviceinfo.serial_number;
 }

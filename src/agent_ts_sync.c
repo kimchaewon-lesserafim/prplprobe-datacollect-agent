@@ -57,10 +57,10 @@
 #define ME "ts_sync"
 
 // timers aligned with the natural calendar/clock boundaries
-static amxp_timer_t *day_timer = NULL; // triggers at midnight
-static amxp_timer_t *hr_timer = NULL;
-static amxp_timer_t *min_timer = NULL;
-static amxp_timer_t *sec_timer = NULL;
+static amxp_timer_t* day_timer = NULL; // triggers at midnight
+static amxp_timer_t* hr_timer = NULL;
+static amxp_timer_t* min_timer = NULL;
+static amxp_timer_t* sec_timer = NULL;
 
 static void agent_first_midnight_sync(amxp_timer_t* timer, void* priv UNUSED) {
     SAH_TRACEZ_INFO(ME, "Sync day timeslot");
@@ -107,9 +107,9 @@ void init_sync_timers(void) {
     char time_buffer[256];
     struct timeval now;
     gettimeofday(&now, NULL);
-    strftime(time_buffer, sizeof(time_buffer), "%FT%TZ", gmtime((time_t *) &now.tv_sec));
+    strftime(time_buffer, sizeof(time_buffer), "%FT%TZ", gmtime((time_t*) &now.tv_sec));
     SAH_TRACEZ_INFO(ME, "Current time [%lu]: %s", (unsigned long) now.tv_sec, time_buffer);
-    uint32_t sec_until_midnight =  86400 - (now.tv_sec % 86400);
+    uint32_t sec_until_midnight = 86400 - (now.tv_sec % 86400);
     SAH_TRACEZ_INFO(ME, "First start. %d sec until midnight", sec_until_midnight);
 
     /* Initialize timer */
@@ -118,24 +118,24 @@ void init_sync_timers(void) {
 
     uint32_t sec_until_start_of_next_hr = 3600 - (now.tv_sec % 3600);
     SAH_TRACEZ_INFO(ME, "First start. %d sec until next hour", sec_until_start_of_next_hr);
-    amxp_timer_t *hour_timer = NULL;
+    amxp_timer_t* hour_timer = NULL;
     /* Initialize timer */
     amxp_timer_new(&hour_timer, agent_first_hour_sync, NULL);
     amxp_timer_start(hour_timer, sec_until_start_of_next_hr * 1000);
 
     uint32_t sec_until_start_of_next_min = 60 - (now.tv_sec % 60);
     SAH_TRACEZ_INFO(ME, "First start. %d sec until next min", sec_until_start_of_next_min);
-    amxp_timer_t *min_sync_timer = NULL;
+    amxp_timer_t* min_sync_timer = NULL;
     /* Initialize timer */
     amxp_timer_new(&min_sync_timer, agent_first_min_sync, NULL);
     amxp_timer_start(min_sync_timer, sec_until_start_of_next_min * 1000);
 
     uint32_t usec_until_start_of_next_sec = 1000000 - now.tv_usec;
     SAH_TRACEZ_INFO(ME, "First start. %d ms until next sec", usec_until_start_of_next_sec / 1000);
-    amxp_timer_t *sec_sync_timer = NULL;
+    amxp_timer_t* sec_sync_timer = NULL;
     /* Initialize timer */
     amxp_timer_new(&sec_sync_timer, agent_first_sec_sync, NULL);
-    amxp_timer_start(sec_sync_timer,  usec_until_start_of_next_sec / 10000);
+    amxp_timer_start(sec_sync_timer, usec_until_start_of_next_sec / 10000);
 }
 
 void cleanup_sync_timers(void) {

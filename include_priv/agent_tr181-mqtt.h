@@ -81,7 +81,7 @@ extern "C"
 {
 #endif
 
-void tr181_mqtt_publish(const char *cp_name, const char *topic, const char *msg);
+void tr181_mqtt_publish(const char* cp_name, const char* topic, const char* msg);
 
 #ifdef __cplusplus
 }

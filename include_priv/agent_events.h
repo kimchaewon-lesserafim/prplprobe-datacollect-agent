@@ -61,8 +61,8 @@ extern "C"
 #endif
 
 void _agent_enable_changed(const char* const sig_name,
-                              const amxc_var_t* const data,
-                              void* const priv);
+                           const amxc_var_t* const data,
+                           void* const priv);
 
 #ifdef __cplusplus
 }

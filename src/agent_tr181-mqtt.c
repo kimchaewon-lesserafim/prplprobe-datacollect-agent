@@ -56,14 +56,14 @@
 
 #define ME "tr181-mqtt"
 
-void tr181_mqtt_publish(const char *cp_name, const char *topic, const char *msg) {
-    char *dm_path = NULL;
-    if (asprintf(&dm_path, "MQTT.Client.%s.", cp_name) < 0) {
+void tr181_mqtt_publish(const char* cp_name, const char* topic, const char* msg) {
+    char* dm_path = NULL;
+    if(asprintf(&dm_path, "MQTT.Client.%s.", cp_name) < 0) {
         SAH_TRACEZ_ERROR(ME, "No memory available");
         return;
     }
-    amxb_bus_ctx_t *bus_ctx = amxb_be_who_has(dm_path);
-    if (bus_ctx == NULL) {
+    amxb_bus_ctx_t* bus_ctx = amxb_be_who_has(dm_path);
+    if(bus_ctx == NULL) {
         SAH_TRACEZ_ERROR(ME, "Cannot send event, bus_ctx is NULL");
         goto cleanup;
     }
@@ -79,10 +79,9 @@ void tr181_mqtt_publish(const char *cp_name, const char *topic, const char *msg)
 
     SAH_TRACEZ_INFO(ME, "Sending message with MQTT client (%s) on topic %s", dm_path, topic);
     int rv = amxb_call(bus_ctx, dm_path, "publish", &args, &ret, 5);
-    if (rv != AMXB_STATUS_OK) {
+    if(rv != AMXB_STATUS_OK) {
         SAH_TRACEZ_ERROR(ME, "Could not call TR181-MQTT publish RPC method");
-    }
-    else {
+    } else {
         SAH_TRACEZ_INFO(ME, "Called TR181-MQTT publish RPC method");
     }
 

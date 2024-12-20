@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.7.0 - 2024-12-20(15:27:21 +0000)
+
+### Other
+
+- - [Prpl] - Uncrustify code
+- - [Prpl][agent] - set and get data model entries and
+- - [Prpl][Agent] - "No limitation" volumetry feature and
+
 ## Release v1.6.0 - 2024-12-06(14:41:35 +0000)
 
 ### Other

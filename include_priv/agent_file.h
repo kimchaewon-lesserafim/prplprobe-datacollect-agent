@@ -77,9 +77,10 @@ extern "C"
 #include "agent_collector.h"
 #include "agent_deviceinfo.h"
 
-void file_based_update(col_conf_t *col, const char *msg, uint32_t msg_len);
-void agent_file_transfer(col_conf_t *col);
-void update_dm_file(col_conf_t *col);
+void file_based_update(col_conf_t* col, const char* msg, uint32_t msg_len);
+void agent_file_transfer(col_conf_t* col);
+void update_dm_file(col_conf_t* col);
+bool agent_get_ahdcpfile_enables(col_conf_t* col);
 
 #ifdef __cplusplus
 }

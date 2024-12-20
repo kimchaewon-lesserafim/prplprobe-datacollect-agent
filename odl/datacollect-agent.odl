@@ -45,6 +45,6 @@ include "${name}_definition.odl";
 
 %populate {
     on event "dm:object-changed" call agent_enable_changed
-        filter 'path == "${prefix_}DataCollect." && contains("parameters.Enable")';
+        filter 'contains("parameters.Enable")';
 }
 

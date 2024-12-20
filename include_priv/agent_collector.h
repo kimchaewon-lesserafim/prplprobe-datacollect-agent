@@ -90,86 +90,138 @@ extern "C"
 
 #define LCM_CONTAINER_PATH "/lcm/cthulhu/rootfs/"
 
+#define DATACOLLECT_AHDSOURCE_PATH "DataCollect.AhDSource"
+
 typedef struct _gen_ts_stats {
     uint32_t bytes_sent;
     uint32_t msg_sent;
 } gen_ts_stats;
 
-typedef struct _global_ts_stats {
-    uint32_t min_bytes;
-    uint32_t avg_bytes;
-    uint32_t max_bytes;
-} global_ts_stats;
+typedef struct _day_ts_stats {
+    uint32_t bytes_sent;
+    uint32_t msg_sent;
+    uint32_t min_bytes_sent_persec;
+    uint32_t min_bytes_sent_permin;
+    uint32_t min_bytes_sent_perhr;
+    uint32_t max_bytes_sent_persec;
+    uint32_t max_bytes_sent_permin;
+    uint32_t max_bytes_sent_perhr;
+    uint32_t min_msg_sent_persec;
+    uint32_t min_msg_sent_permin;
+    uint32_t min_msg_sent_perhr;
+    uint32_t max_msg_sent_persec;
+    uint32_t max_msg_sent_permin;
+    uint32_t max_msg_sent_perhr;
+    double avg_bytes_sec_ts;
+    double avg_bytes_min_ts;
+    double avg_bytes_hr_ts;
+    double avg_msg_sec_ts;
+    double avg_msg_min_ts;
+    double avg_msg_hr_ts;
+} day_ts_stats;
 
 typedef struct _sec_stats {
-    struct _global_ts_stats;
     gen_ts_stats ts[5];
 } sec_stats_t;
 
 typedef struct _min_stats {
-    struct _global_ts_stats;
     gen_ts_stats ts[10];
 } min_stats_t;
 
 typedef struct _hr_stats {
-    struct _global_ts_stats;
     gen_ts_stats ts[24];
 } hr_stats_t;
 
 typedef struct _day_stats {
-    struct _global_ts_stats;
-    gen_ts_stats ts[10];
+    day_ts_stats ts[10];
 } day_stats_t;
 
 typedef struct _collector_conf {
-    char *name;
-    char *uuid;
+    char* name;
+    char* uuid;
     int pos; // DM position
+    amxd_object_t* agent_obj;
+    amxd_object_t* ahdsource_obj;
+    amxd_object_t* ahdcpmessage_obj;
+    amxd_object_t* ahdcpmessage_config_obj;
+    amxd_object_t* ahdcpfile_obj;
+    amxd_object_t* ahdcpfile_config_obj;
     // message-based ahdcp
-    char *msg_ahdcp_name;
+    char* msg_ahdcp_name;
     bool msg_auto_restart;
-    int64_t max_bytes_per_sec; 
-    int64_t max_bytes_per_min; 
-    int64_t max_bytes_per_hr; 
-    int64_t max_bytes_per_day; 
-    int64_t cur_bytes_per_sec; 
-    int64_t cur_bytes_per_min; 
-    int64_t cur_bytes_per_hr; 
-    int64_t cur_bytes_per_day; 
+    int64_t max_bytes_per_sec;
+    int64_t max_bytes_per_min;
+    int64_t max_bytes_per_hr;
+    int64_t max_bytes_per_day;
+    int64_t cur_bytes_per_sec;
+    int64_t cur_bytes_per_min;
+    int64_t cur_bytes_per_hr;
+    int64_t cur_bytes_per_day;
     int64_t cur_msg_sent_per_sec;
     int64_t cur_msg_sent_per_min;
     int64_t cur_msg_sent_per_hr;
     int64_t cur_msg_sent_per_day;
     // file-based ahdcp
-    amxp_timer_t *file_send_timer;
-    amxp_timer_t *file_wait_timer;
-    char *file_ahdcp_name;
-    char *file_ahdcp_url;
-    char *file_ahdcp_crt_name;
+    amxp_timer_t* file_send_timer;
+    amxp_timer_t* file_wait_timer;
+    char* file_ahdcp_name;
+    char* file_ahdcp_url;
+    char* file_ahdcp_crt_name;
     bool file_auto_restart;
-    int64_t file_max_allowed_size; 
+    int64_t file_max_allowed_size;
     int64_t file_send_interval;
     int64_t file_wait_interval;
-    int64_t file_cur_size; 
-    int64_t file_num_sent; 
+    int64_t file_cur_size;
+    int64_t file_num_sent;
     // stats
     sec_stats_t stats_per_sec;
     min_stats_t stats_per_min;
     hr_stats_t stats_per_hr;
     day_stats_t stats_per_day;
+    // stats analysis
+    uint32_t min_bytes_sent_perhr;
+    uint32_t min_bytes_sent_permin;
+    uint32_t min_bytes_sent_persec;
+    uint32_t max_bytes_sent_perhr;
+    uint32_t max_bytes_sent_permin;
+    uint32_t max_bytes_sent_persec;
+    uint32_t min_msg_sent_perhr;
+    uint32_t min_msg_sent_permin;
+    uint32_t min_msg_sent_persec;
+    uint32_t max_msg_sent_perhr;
+    uint32_t max_msg_sent_permin;
+    uint32_t max_msg_sent_persec;
+    uint32_t num_sec_ts;
+    uint32_t num_min_ts;
+    uint32_t num_hr_ts;
+    double avg_bytes_sec_ts;
+    double avg_bytes_min_ts;
+    double avg_bytes_hr_ts;
+    double avg_msg_sec_ts;
+    double avg_msg_min_ts;
+    double avg_msg_hr_ts;
 
     amxc_llist_it_t it;
 } col_conf_t;
 
 
 void init_col_lst(void);
-amxc_llist_t *get_col_lst(void);
-void register_col(const char *uuid);
-uint32_t update_col(col_conf_t *col, uint32_t size);
+amxc_llist_t* get_col_lst(void);
+void register_col(const char* uuid);
+uint32_t msg_based_update(col_conf_t* col, uint32_t size);
 void col_update_day_stats(amxp_timer_t* timer, void* priv UNUSED);
 void col_update_hr_stats(amxp_timer_t* timer, void* priv UNUSED);
 void col_update_min_stats(amxp_timer_t* timer, void* priv UNUSED);
 void col_update_sec_stats(amxp_timer_t* timer, void* priv UNUSED);
+bool agent_get_ahdcpmessage_enables(col_conf_t* col);
+
+static inline int32_t agent_dm_get_ahdcpmessage_config_param(col_conf_t* col, const char* param) {
+    return amxd_object_get_value(int32_t, col->ahdcpmessage_config_obj, param, NULL);
+}
+
+static inline int32_t agent_dm_get_ahdcpfile_config_param(col_conf_t* col, const char* param) {
+    return amxd_object_get_value(int32_t, col->ahdcpfile_config_obj, param, NULL);
+}
 
 
 #ifdef __cplusplus

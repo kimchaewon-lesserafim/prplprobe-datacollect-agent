@@ -82,30 +82,30 @@ typedef enum cp_type {
     ALL_T
 } cp_type_t;
 
-static void toUpper(char *str) {
-    for (size_t i = 0; i < strlen(str); i++) {
+static void toUpper(char* str) {
+    for(size_t i = 0; i < strlen(str); i++) {
         char c = str[i];
         str[i] = toupper(c);
     }
 }
 
 amxd_status_t _logEvent(amxd_object_t* object,
-                              UNUSED amxd_function_t* func,
-                              amxc_var_t* args,
-                              amxc_var_t* ret) {
+                        UNUSED amxd_function_t* func,
+                        amxc_var_t* args,
+                        amxc_var_t* ret) {
     SAH_TRACEZ_INFO(ME, "logEvent called");
     amxd_status_t retval = amxd_status_unknown_error;
     amxc_var_init(ret);
-    const char *message = NULL;
+    const char* message = NULL;
     char topic[512];
     char dataid[256];
 
     when_null(object, exit);
 
-    const char *uuid = GET_CHAR(args, "source");
+    const char* uuid = GET_CHAR(args, "source");
     message = GET_CHAR(args, "message");
     uint32_t msg_len = GET_UINT32(args, "message_len");
-    const char *data_id = GET_CHAR(args, "data_id");
+    const char* data_id = GET_CHAR(args, "data_id");
     uint8_t cp_type = GET_UINT32(args, "cp_type");
 
     SAH_TRACEZ_INFO(ME, "Source: %s", uuid);
@@ -114,33 +114,40 @@ amxd_status_t _logEvent(amxd_object_t* object,
     SAH_TRACEZ_INFO(ME, "CP type: %d", cp_type);
 
 
-    col_conf_t *col;
+    col_conf_t* col;
     uint32_t ts = 0;
-    amxc_llist_t *col_lst = get_col_lst();
+    amxc_llist_t* col_lst = get_col_lst();
     amxc_llist_for_each(it, col_lst) {
         col = amxc_container_of(it, col_conf_t, it);
-        if (strcmp(uuid, col->uuid) == 0) {
+        if(strcmp(uuid, col->uuid) == 0) {
             SAH_TRACEZ_INFO(ME, "Collector found on list");
-            if (cp_type == ALL_T || cp_type == MESSAGE_T) {
-                ts = update_col(col, msg_len);
-                // ts = 0 means the collector has not passed its max volumetry
-                if (ts) {
-                    SAH_TRACEZ_INFO(ME, "Collector stopped, will not send/write message");
-                }
-                else {
-                    const char *cp_name = "cpe-mqtt-fut"; //TODO: for now use only the broker from the FUT
-                    char group[32] = "figaro"; // TODO: read group from the config installed with the LCM container
-                    char base_topic[64] = "sah/to/service/eyeson"; // TODO: read this from the config
-                    strcpy(dataid, data_id);
-                    toUpper(dataid);
-                    sprintf(topic, "%s/%s/%s/%d/event/%s", base_topic, group, get_deviceinfo_serialnumber(), random_num, dataid);
-                    SAH_TRACEZ_INFO(ME, "Topic: %s", topic);
+            if((cp_type == ALL_T) || (cp_type == MESSAGE_T)) {
+                if(agent_get_ahdcpmessage_enables(col)) {
+                    ts = msg_based_update(col, msg_len);
+                    // ts = 0 means the collector has not passed its max volumetry
+                    if(ts) {
+                        SAH_TRACEZ_INFO(ME, "Collector stopped, will not send/write message");
+                    } else {
+                        const char* cp_name = "cpe-mqtt-fut";          //TODO: for now use only the broker from the FUT
+                        char group[32] = "figaro";                     // TODO: read group from the config installed with the LCM container
+                        char base_topic[64] = "sah/to/service/eyeson"; // TODO: read this from the config
+                        strcpy(dataid, data_id);
+                        toUpper(dataid);
+                        sprintf(topic, "%s/%s/%s/%d/event/%s", base_topic, group, get_deviceinfo_serialnumber(), random_num, dataid);
+                        SAH_TRACEZ_INFO(ME, "Topic: %s", topic);
 
-                    tr181_mqtt_publish(cp_name, topic, message);
+                        tr181_mqtt_publish(cp_name, topic, message);
+                    }
+                } else {
+                    SAH_TRACEZ_INFO(ME, "Not sending message. Disabled mode active");
                 }
             }
-            if (cp_type == ALL_T || cp_type == FILE_T) {
-                file_based_update(col, message, msg_len);
+            if((cp_type == ALL_T) || (cp_type == FILE_T)) {
+                if(agent_get_ahdcpfile_enables(col)) {
+                    file_based_update(col, message, msg_len);
+                } else {
+                    SAH_TRACEZ_INFO(ME, "Not writing message. Disabled mode active");
+                }
             }
         }
     }
@@ -153,11 +160,11 @@ exit:
 
 
 amxd_status_t _registerAhDSource(amxd_object_t* object,
-                              UNUSED amxd_function_t* func,
-                              amxc_var_t* args,
-                              UNUSED amxc_var_t* ret) {
+                                 UNUSED amxd_function_t* func,
+                                 amxc_var_t* args,
+                                 UNUSED amxc_var_t* ret) {
     amxd_status_t retval = amxd_status_unknown_error;
-    const char *collector_uuid = NULL;
+    const char* collector_uuid = NULL;
     //const char *conf_file_name = NULL;
 
     when_null(object, exit);
@@ -169,7 +176,7 @@ amxd_status_t _registerAhDSource(amxd_object_t* object,
     //SAH_TRACEZ_INFO(ME, "Configuration file name: %s", conf_file_name);
 
     retval = amxd_status_ok;
-    random_num = (int) rand() % 100; // TODO: 
+    random_num = (int) rand() % 100; // TODO:
 
     register_col(collector_uuid);
 

@@ -105,7 +105,9 @@ bool agent_get_sync(void);
 bool PRIVATE agent_get_enable(void);
 bool agent_get_parameter_wild_card_supported(void);
 void agent_set_status(agent_status_e status);
+void agent_dm_update_status(amxd_object_t* obj, const char* status);
 int _agent_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
+
 
 #ifdef __cplusplus
 }

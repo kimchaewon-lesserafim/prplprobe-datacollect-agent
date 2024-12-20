@@ -61,21 +61,21 @@ extern "C"
 #endif
 
 typedef struct _device_info_t {
-    char *serial_number;
-    char *sw_version;
-    char *mac_address;
-    char *ip_v4;
-    char *ip_v6;
-    char *device_type;
-    char *manufacturer;
-    char *time_zone;
-    char *product_class;
-    char *external_id;
+    char* serial_number;
+    char* sw_version;
+    char* mac_address;
+    char* ip_v4;
+    char* ip_v6;
+    char* device_type;
+    char* manufacturer;
+    char* time_zone;
+    char* product_class;
+    char* external_id;
 } device_info_t;
 
 void dc_agent_deviceinfo_init(void);
 void dc_agent_deviceinfo_cleanup(void);
-const char *get_deviceinfo_serialnumber(void);
+const char* get_deviceinfo_serialnumber(void);
 
 #ifdef __cplusplus
 }
