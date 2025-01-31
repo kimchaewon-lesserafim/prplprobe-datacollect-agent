@@ -56,7 +56,10 @@
 
 #define BASE_PATH "/"
 #define FILE_NAME "datacollect_file.txt"
-#define CRT_PATH "/etc/config/datacollect/certs/"
+#define CRT_PATH "/usr/lib/datacollect/certs/"
+
+#define AHDCPFILE_AUTOMATICSTOPS_DM_PATH "DataCollect.AhDSource.%d.AhDCPfile.AutomaticStops"
+#define AHDCPFILE_AUTOMATICSTOPS_INST_DM_PATH "DataCollect.AhDSource.%d.AhDCPfile.AutomaticStops.%d"
 
 #define ME "agent_ftx"
 
@@ -143,14 +146,23 @@ void agent_file_transfer(col_conf_t* col) {
     char old_file_name[512];
     char new_file_name[512];
 
-    sprintf(old_file_name, "%s/%s/%s/%s", LCM_CONTAINER_PATH, col->uuid, BASE_PATH, FILE_NAME);
+    if(col->lcm_based) {
+        sprintf(old_file_name, "%s/%s/%s/%s", LCM_CONTAINER_PATH, col->hostname, BASE_PATH, FILE_NAME);
+    } else {
+        sprintf(old_file_name, "%s/%s", BASE_PATH, FILE_NAME);
+    }
     const char* dev_sn = get_deviceinfo_serialnumber();
     if(dev_sn && strcmp(dev_sn, "")) {   // if different of empty string
         time_t now = time(NULL);
-        sprintf(file_name, "datacollect_%s_%s_%lu.txt", dev_sn, col->uuid, (unsigned long) now);
+        sprintf(file_name, "datacollect_%s_%s_%lu.txt", dev_sn, col->hostname, (unsigned long) now);
 
-        // add SN, UUID and current timestamp to file name
-        sprintf(new_file_name, "%s/%s/%s/%s", LCM_CONTAINER_PATH, col->uuid, BASE_PATH, file_name);
+        if(col->lcm_based) {
+            // add SN, UUID and current timestamp to file name
+            sprintf(new_file_name, "%s/%s/%s/%s", LCM_CONTAINER_PATH, col->hostname, BASE_PATH, file_name);
+        } else {
+            sprintf(new_file_name, "%s/%s", BASE_PATH, file_name);
+        }
+
         if(rename(old_file_name, new_file_name) == 0) {
             SAH_TRACEZ_INFO(ME, "File renamed successfully to %s", new_file_name);
         } else {
@@ -182,7 +194,11 @@ void agent_file_transfer(col_conf_t* col) {
         char ca_cert_path[254];
         if(col->file_ahdcp_crt_name) {
             when_str_empty_trace(col->file_ahdcp_crt_name, fail, ERROR, "CA Certificate is not defined");
-            sprintf(ca_cert_path, "%s/%s/%s/%s", LCM_CONTAINER_PATH, col->uuid, CRT_PATH, col->file_ahdcp_crt_name);
+            if(col->lcm_based) {
+                sprintf(ca_cert_path, "%s/%s/%s/%s", LCM_CONTAINER_PATH, col->hostname, CRT_PATH, col->file_ahdcp_crt_name);
+            } else {
+                sprintf(ca_cert_path, "%s/%s", CRT_PATH, col->file_ahdcp_crt_name);
+            }
             rc = ftx_request_set_ca_certificates(request, ca_cert_path, NULL);
             when_failed_trace(rc, fail, ERROR, "Could not set CA certificate");
             rc = ftx_request_set_client_certificates(request, NULL, "/etc/config/autocert/cpe_client.crt.pem", "/etc/config/autocert/cpe_client.key.pem");
@@ -204,6 +220,47 @@ static void agent_file_wait_timer_cb(amxp_timer_t* timer, void* priv) {
     col->file_wait_timer = NULL;
 }
 
+static void update_dm_ahdcpfile_automaticstops(col_conf_t* col, const char* indication) {
+    SAH_TRACEZ_INFO(ME, "Update AhDCPfile AutomaticStops");
+    amxd_trans_t trans;
+    amxc_ts_t now;
+    amxd_object_t* obj = NULL;
+    uint32_t inst_count = 0;
+
+    obj = amxd_dm_findf(agent_get_dm(), AHDCPFILE_AUTOMATICSTOPS_DM_PATH, col->pos);
+    if(obj) {
+        inst_count = amxd_object_get_instance_count(obj);
+        amxd_trans_init(&trans);
+        if(inst_count != 3) {
+            SAH_TRACEZ_INFO(ME, "Add new instance to AhDCPmessage AutomaticStops");
+            amxd_trans_select_pathf(&trans, AHDCPFILE_AUTOMATICSTOPS_DM_PATH, col->pos);
+            amxd_trans_add_action(&trans, action_object_add_inst, NULL);
+            amxd_trans_apply(&trans, agent_get_dm());
+            amxd_trans_clean(&trans);
+
+            col->ahdcpfile_autostops_count = inst_count + 1;
+            amxd_trans_init(&trans);
+        } else {
+            SAH_TRACEZ_INFO(ME, "Update instance of AhDCPmessage AutomaticStops");
+            if(col->ahdcpfile_autostops_count == 3) {
+                col->ahdcpfile_autostops_count = 1;
+            } else {
+                col->ahdcpfile_autostops_count++;
+            }
+        }
+
+        amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+        amxd_trans_select_pathf(&trans, AHDCPFILE_AUTOMATICSTOPS_INST_DM_PATH, col->pos, col->ahdcpfile_autostops_count);
+        amxd_trans_set_value(cstring_t, &trans, "Indication", indication);
+        amxc_ts_now(&now);
+        amxd_trans_set_value(amxc_ts_t, &trans, "Timestamp", &now);
+        amxd_trans_apply(&trans, agent_get_dm());
+        amxd_trans_clean(&trans);
+    }
+
+    return;
+}
+
 static void agent_file_write(col_conf_t* col, const char* msg, uint32_t msg_len) {
     if(col->file_wait_timer) {
         SAH_TRACEZ_INFO(ME, "Col %s: Can't write to file. File wait timer still on", col->name);
@@ -221,10 +278,15 @@ static void agent_file_write(col_conf_t* col, const char* msg, uint32_t msg_len)
         // send file
         agent_file_transfer(col);
         agent_dm_update_status(col->ahdcpfile_obj, "Stopped");
+        update_dm_ahdcpfile_automaticstops(col, "File max size reached");
     } else {
         SAH_TRACEZ_INFO(ME, "Col %s: write message to file", col->name);
         char file_path[232];
-        sprintf(file_path, "%s/%s/%s/%s", LCM_CONTAINER_PATH, col->uuid, BASE_PATH, FILE_NAME);
+        if(col->lcm_based) {
+            sprintf(file_path, "%s/%s/%s/%s", LCM_CONTAINER_PATH, col->hostname, BASE_PATH, FILE_NAME);
+        } else {
+            sprintf(file_path, "%s/%s", BASE_PATH, FILE_NAME);
+        }
         FILE* fp = fopen(file_path, "a");
         if(fp) {
             SAH_TRACEZ_INFO(ME, "File opened");

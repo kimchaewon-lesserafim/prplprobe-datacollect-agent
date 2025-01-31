@@ -102,13 +102,13 @@ amxd_status_t _logEvent(amxd_object_t* object,
 
     when_null(object, exit);
 
-    const char* uuid = GET_CHAR(args, "source");
+    const char* ahdsource_hostname = GET_CHAR(args, "source");
     message = GET_CHAR(args, "message");
     uint32_t msg_len = GET_UINT32(args, "message_len");
     const char* data_id = GET_CHAR(args, "data_id");
     uint8_t cp_type = GET_UINT32(args, "cp_type");
 
-    SAH_TRACEZ_INFO(ME, "Source: %s", uuid);
+    SAH_TRACEZ_INFO(ME, "Source: %s", ahdsource_hostname);
     SAH_TRACEZ_INFO(ME, "New messsage: %s", message);
     SAH_TRACEZ_INFO(ME, "message_len: %d", msg_len);
     SAH_TRACEZ_INFO(ME, "CP type: %d", cp_type);
@@ -119,7 +119,7 @@ amxd_status_t _logEvent(amxd_object_t* object,
     amxc_llist_t* col_lst = get_col_lst();
     amxc_llist_for_each(it, col_lst) {
         col = amxc_container_of(it, col_conf_t, it);
-        if(strcmp(uuid, col->uuid) == 0) {
+        if(strcmp(ahdsource_hostname, col->hostname) == 0) {
             SAH_TRACEZ_INFO(ME, "Collector found on list");
             if((cp_type == ALL_T) || (cp_type == MESSAGE_T)) {
                 if(agent_get_ahdcpmessage_enables(col)) {
@@ -128,12 +128,13 @@ amxd_status_t _logEvent(amxd_object_t* object,
                     if(ts) {
                         SAH_TRACEZ_INFO(ME, "Collector stopped, will not send/write message");
                     } else {
-                        const char* cp_name = "cpe-mqtt-fut";          //TODO: for now use only the broker from the FUT
-                        char group[32] = "figaro";                     // TODO: read group from the config installed with the LCM container
-                        char base_topic[64] = "sah/to/service/eyeson"; // TODO: read this from the config
+                        const char* cp_name = col->msg_ahdcp_name;
+                        const char* base_topic = agent_dm_get_ahdcpmessage_mqtt_param(col, "BaseTopic");
+                        const char* group = agent_dm_get_ahdcpmessage_mqtt_param(col, "GroupTopic");
+                        const char* type_topic = agent_dm_get_ahdcpmessage_mqtt_param(col, "TypeTopic");
                         strcpy(dataid, data_id);
                         toUpper(dataid);
-                        sprintf(topic, "%s/%s/%s/%d/event/%s", base_topic, group, get_deviceinfo_serialnumber(), random_num, dataid);
+                        sprintf(topic, "%s/%s/%s/%d/%s/%s", base_topic, group, get_deviceinfo_serialnumber(), random_num, type_topic, dataid);
                         SAH_TRACEZ_INFO(ME, "Topic: %s", topic);
 
                         tr181_mqtt_publish(cp_name, topic, message);

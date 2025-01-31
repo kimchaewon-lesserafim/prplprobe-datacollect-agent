@@ -50,6 +50,17 @@
                     userflags %upc;
                     on action validate call check_maximum_length 64;
                 }
+                %persistent object MQTT {
+                    %persistent string BaseTopic {
+                        on action validate call check_maximum_length 64;
+                    }
+                    %persistent string GroupTopic {
+                        on action validate call check_maximum_length 64;
+                    }
+                    %persistent string TypeTopic {
+                        on action validate call check_maximum_length 64;
+                    }
+                }
                 %persistent %read-only string Status {
                     default "Enabled";
                     on action validate call check_enum
@@ -66,6 +77,11 @@
                     %persistent int32 MaxAllowedBytesPerMinute;
                     %persistent int32 MaxAllowedBytesPerHour;
                     %persistent int32 MaxAllowedBytesPerDay;
+                }
+                %persistent object AutomaticStops[] {
+                    counted with AutomaticStopsNumberOfEntries;
+                    %persistent %read-only datetime Timestamp;
+                    %persistent %read-only string Indication;
                 }
                 %persistent object Stats {
                     %persistent object PerSecond {
@@ -505,6 +521,11 @@
                     %persistent uint32 MaxFileSize;
                     %persistent uint32 SendInterval;
                     %persistent uint32 WaitInterval;
+                }
+                %persistent object AutomaticStops[] {
+                    counted with AutomaticStopsNumberOfEntries;
+                    %persistent %read-only datetime Timestamp;
+                    %persistent %read-only string Indication;
                 }
                 %persistent object Stats {
                     %persistent uint32 CurrentFileSize;

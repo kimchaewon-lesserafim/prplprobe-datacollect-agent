@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.8.0 - 2025-01-31(14:31:32 +0000)
+
+### Other
+
+- - [Prpl][Agent] - Add AutomaticStops
+- - [Prpl][agent][collector] - Add MQTT related info to dm
+- adapt synt to prpl-foundation
+
 ## Release v1.7.0 - 2024-12-20(15:27:21 +0000)
 
 ### Other

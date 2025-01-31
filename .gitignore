@@ -2,3 +2,16 @@
 output
 openwrt
 yocto
+
+# openwrt buildsystem
+.built
+.built_check
+.configured_*
+.pkgdir/
+.prepared
+.quilt_checked
+.source_dir
+CHECKSEC/
+ipkg-*/
+ipkg-install/
+

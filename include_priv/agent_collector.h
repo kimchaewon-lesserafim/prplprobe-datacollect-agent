@@ -138,17 +138,22 @@ typedef struct _day_stats {
 
 typedef struct _collector_conf {
     char* name;
-    char* uuid;
-    int pos; // DM position
+    char* hostname; // UUID if LCM
+    bool lcm_based;
+    int pos;        // DM index
     amxd_object_t* agent_obj;
     amxd_object_t* ahdsource_obj;
     amxd_object_t* ahdcpmessage_obj;
     amxd_object_t* ahdcpmessage_config_obj;
+    amxd_object_t* ahdcpmessage_mqtt_obj;
     amxd_object_t* ahdcpfile_obj;
     amxd_object_t* ahdcpfile_config_obj;
     // message-based ahdcp
     char* msg_ahdcp_name;
     bool msg_auto_restart;
+    char* mqtt_base_topic;
+    char* mqtt_group_topic;
+    char* mqtt_type_topic;
     int64_t max_bytes_per_sec;
     int64_t max_bytes_per_min;
     int64_t max_bytes_per_hr;
@@ -161,6 +166,7 @@ typedef struct _collector_conf {
     int64_t cur_msg_sent_per_min;
     int64_t cur_msg_sent_per_hr;
     int64_t cur_msg_sent_per_day;
+    amxp_timer_t* msg_wait_timer;
     // file-based ahdcp
     amxp_timer_t* file_send_timer;
     amxp_timer_t* file_wait_timer;
@@ -173,6 +179,9 @@ typedef struct _collector_conf {
     int64_t file_wait_interval;
     int64_t file_cur_size;
     int64_t file_num_sent;
+    // automatic stops instances count min=0, max=3
+    uint32_t ahdcpmsg_autostops_count;
+    uint32_t ahdcpfile_autostops_count;
     // stats
     sec_stats_t stats_per_sec;
     min_stats_t stats_per_min;
@@ -207,7 +216,7 @@ typedef struct _collector_conf {
 
 void init_col_lst(void);
 amxc_llist_t* get_col_lst(void);
-void register_col(const char* uuid);
+void register_col(const char* ahdsource_hostname);
 uint32_t msg_based_update(col_conf_t* col, uint32_t size);
 void col_update_day_stats(amxp_timer_t* timer, void* priv UNUSED);
 void col_update_hr_stats(amxp_timer_t* timer, void* priv UNUSED);
@@ -215,12 +224,20 @@ void col_update_min_stats(amxp_timer_t* timer, void* priv UNUSED);
 void col_update_sec_stats(amxp_timer_t* timer, void* priv UNUSED);
 bool agent_get_ahdcpmessage_enables(col_conf_t* col);
 
+static inline const char* agent_dm_get_ahdcpmessage_status(col_conf_t* col) {
+    return amxd_object_get_value(cstring_t, col->ahdcpmessage_obj, "Status", NULL);
+}
+
 static inline int32_t agent_dm_get_ahdcpmessage_config_param(col_conf_t* col, const char* param) {
     return amxd_object_get_value(int32_t, col->ahdcpmessage_config_obj, param, NULL);
 }
 
 static inline int32_t agent_dm_get_ahdcpfile_config_param(col_conf_t* col, const char* param) {
     return amxd_object_get_value(int32_t, col->ahdcpfile_config_obj, param, NULL);
+}
+
+static inline const char* agent_dm_get_ahdcpmessage_mqtt_param(col_conf_t* col, const char* param) {
+    return amxd_object_get_value(cstring_t, col->ahdcpmessage_mqtt_obj, param, NULL);
 }
 
 
