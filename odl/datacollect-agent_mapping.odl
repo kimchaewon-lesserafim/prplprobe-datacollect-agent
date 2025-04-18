@@ -1,4 +1,4 @@
 %config {
-    %global "proxy-object.'Device.MQTT.'" = "MQTT."; 
+    %global "proxy-object.'Device.DataCollect.'" = "DataCollect.";
 }
 

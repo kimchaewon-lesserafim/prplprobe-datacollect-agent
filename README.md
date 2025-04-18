@@ -1,93 +1,198 @@
-# DataCollect agent
+# DataCollect Agent
+
+[[_TOC_]]
+
+# Introduction
+
+This is an Ambiorix plug-in that implements the Ad-hoc data collection mechanism.
 
 
+`DataCollect Agent` implements the TR-181 Device.DataCollect data model. The data model is supported by protocols
+like [CWMP](https://cwmp-data-models.broadband-forum.org/) or
+[USP](https://usp-data-models.broadband-forum.org/).
 
-## Getting started
+TR-181 Device.DataCollect defines objects and parameters that describe the Ad-hoc collection present on the CPE. These objects and parameters form a subset of the *Device:2* root
+data model and can be consulted:
+- [Root data model for
+  CWMP](https://cwmp-data-models.broadband-forum.org/#Device:2)
+- [Root data model for
+  USP](https://usp-data-models.broadband-forum.org/#Device:2)
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+Device.DataCollect defines the following objects:
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+| **Object**                                                        | **Object Description**                                      |
+|-------------------------------------------------------------------|-------------------------------------------------------------|
+| Device.DataCollect.                                               | Base object                                                 |
+| Device.DataCollect.AhDSource.{i}.                                 | List of currently registered Ad-hoc data sources            |
+| Device.DataCollect.AhDSource.{i}.AhDCPmessage.                    | Message-based Ad-hoc data Collector Point                   |
+| Device.DataCollect.AhDSource.{i}.AhDCPmessage.MQTT.               | MQTT config object                                          |
+| Device.DataCollect.AhDSource.{i}.AhDCPmessage.AutomaticStops.{j}. | List of AutomaticStops of message-based AhDCP (0 >= j <= 3) |
+| Device.DataCollect.AhDSource.{i}.AhDCPmessage.Config.             | Configuration of message-based AhDCP                        |
+| Device.DataCollect.AhDSource.{i}.AhDCPmessage.Stats.              | Base object of statistics of message-based AhDCP            |
+| Device.DataCollect.AhDSource.{i}.AhDCPmessage.Stats.PerDay.       | Per day statistics of message-based AhDCP                   |
+| Device.DataCollect.AhDSource.{i}.AhDCPmessage.Stats.PerHour.      | Per hour statistics of message-based AhDCP                  |
+| Device.DataCollect.AhDSource.{i}.AhDCPmessage.Stats.PerMinute.    | Per minute statistics of message-based AhDCP                |
+| Device.DataCollect.AhDSource.{i}.AhDCPmessage.Stats.PerSecond.    | Per second statistics of message-based AhDCP                |
+| Device.DataCollect.AhDSource.{i}.AhDCPfile.                       | File-based Ad-hoc data Collector Point                      |
+| Device.DataCollect.AhDSource.{i}.AhDCPfile.Config.                | Configuration of file-based AhDCP                           |
+| Device.DataCollect.AhDSource.{i}.AhDCPfile.AutomaticStops.{j}.    | List of AutomaticStops of file-based AhDCP (0 >= j <= 3)    |
 
-## Add your files
+## Ambiorix layer
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+The Ambiorix layer, abbreviated by **amx**, is the reference framework in prplOS to build
+applications.  Ambiorix consists of several libraries, providing data collections, data model
+parsers and the ability to connect to different bus systems. For example, the ODL files from
+the data model layer are parsed and validated by amx. A good comprehension of amx is required
+to leverage all of its features. Consult the Ambiorix documentation for more info.
 
-```
-cd existing_repo
-git remote add origin https://gitlab.com/soft.at.home/sah_figaro/eyeson/docker-images/docker-eyeson-agent-documentation.git
-git branch -M master
-git push -uf origin master
-```
 
-## Integrate with your tools
+# Building, installing and testing
 
-- [ ] [Set up project integrations](https://gitlab.com/soft.at.home/sah_figaro/eyeson/docker-images/docker-eyeson-agent-documentation/-/settings/integrations)
+## Docker container
 
-## Collaborate with your team
+You could install all tools needed for testing and developing on your local
+machine, or use a pre-configured environment. Such an environment is already
+prepared for you as a docker container.
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Automatically merge when pipeline succeeds](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+1. Install Docker
 
-## Test and Deploy
+    Docker must be installed on your system. Here are some links that could
+    help you:
 
-Use the built-in continuous integration in GitLab.
+    - [Get Docker Engine - Community for
+      Ubuntu](https://docs.docker.com/install/linux/docker-ce/ubuntu/)
+    - [Get Docker Engine - Community for
+      Debian](https://docs.docker.com/install/linux/docker-ce/debian/)
+    - [Get Docker Engine - Community for
+      Fedora](https://docs.docker.com/install/linux/docker-ce/fedora/)
+    - [Get Docker Engine - Community for
+      CentOS](https://docs.docker.com/install/linux/docker-ce/centos/)
+      <br /><br />
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing(SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+    Make sure you user id is added to the docker group:
 
-***
+        sudo usermod -aG docker $USER
+    <br />
 
-# Editing this README
+2. Fetch the container image
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thank you to [makeareadme.com](https://www.makeareadme.com/) for this template.
+    To get access to the pre-configured environment, pull the image and launch
+    a container.
 
-## Suggestions for a good README
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+    Pull the image:
 
-## Name
-Choose a self-explaining name for your project.
+        docker pull registry.gitlab.com/soft.at.home/docker/oss-dbg:latest
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+    Before launching the container, you should create a directory which will be
+    shared between your local machine and the container.
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+        mkdir -p ~/datacollect
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+    Launch the container:
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+        docker run -ti -d \
+            --name oss-dbg \
+            --restart=always \
+            --cap-add=SYS_PTRACE \
+            --cap-add=CAP_NET_RAW \
+            --cap-add=CAP_NET_ADMIN \
+            --sysctl net.ipv6.conf.all.disable_ipv6=1 \
+            -e "USER=$USER" \
+            -e "UID=$(id -u)" \
+            -e "GID=$(id -g)" \
+            -v ~/amx:/home/$USER/amx \
+            registry.gitlab.com/soft.at.home/docker/oss-dbg:latest
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+    The `-v` option bind mounts the local directory for the amx project in
+    the container, at the exact same place.
+    The `-e` options create environment variables in the container. These
+    variables are used to create a user name with exactly the same user id and
+    group id in the container as on your local host (user mapping).
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+    You can open as many terminals/consoles as you like:
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+        docker exec -ti --user $USER oss-dbg /bin/bash
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+## Building
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+### Prerequisites
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+<code>DataCollect Agent</code> depends on the following libraries:
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+- libamxc
+- libamxj
+- libamxp
+- libamxd
+- libamxb
+- libamxo
+- libsahtrace
+- libfiletransfer
 
-## License
-For open source projects, say how it is licensed.
+These libraries and additional packages can be installed in the container:
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+    sudo apt-get update
+    sudo apt-get install libamxc libamxj libamxo libamxp libamxd libamxb amxo-cg \
+    amxo-xml-to amxrt mod-dmext mod-amxb-ubus mod-ba-cli mod-dm-cli \
+    mod-sahtrace sah-lib-sahtrace-dev \
 
+
+### Build DataCollect Agent
+
+1. Clone the git repository
+
+    To be able to build it, you need the source code. So open the directory
+    just created for the ambiorix project and clone this library in it (on your
+    local machine).
+
+        cd ~/datacollect
+        git clone git@gitlab.com:prpl-foundation/components/prplprobe/prplprobe-agent.git
+
+2. Build it
+
+    When using the internal gitlab, you must define an environment variable
+    `VERSION_PREFIX` before building in your docker container.
+
+        export VERSION_PREFIX="master_"
+
+    After the variable is set, you can build the package.
+
+        cd ~/datacollect/datacollect-agent.git
+        make
+
+## Installing
+
+### Using make target install
+
+You can install your own compiled version easily in the container by running
+the install target.
+
+    cd ~/amx/datacollect/datacollect-agent.git
+    sudo -E make install
+
+### Using package
+
+From within the container you can create packages.
+
+    cd ~/datacollect/datacollect-agent.git
+    make package
+
+The packages generated are:
+
+    ~/datacollect/datacollect-agent-<VERSION>.tar.gz
+    ~/datacollect/datacollect-agent-<VERSION>.deb
+
+You can copy these packages and extract/install them.
+
+For Ubuntu or Debian distributions use dpkg:
+
+    sudo dpkg -i ~/datacollect/datacollect-agent-<VERSION>.deb
+
+## Testing
+
+### Prerequisites
+
+No extra components are needed for testing `datacollect-agent`.
+
+### Run tests
+
+TODO
