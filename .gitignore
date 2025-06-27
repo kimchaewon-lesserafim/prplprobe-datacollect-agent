@@ -14,4 +14,5 @@ yocto
 CHECKSEC/
 ipkg-*/
 ipkg-install/
+apk-*
 

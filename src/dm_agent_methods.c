@@ -97,6 +97,7 @@ amxd_status_t _logEvent(amxd_object_t* object,
     amxd_status_t retval = amxd_status_unknown_error;
     amxc_var_init(ret);
     const char* message = NULL;
+    const char* new_msg = NULL;
     char topic[512];
     char dataid[256];
 
@@ -104,6 +105,13 @@ amxd_status_t _logEvent(amxd_object_t* object,
 
     const char* ahdsource_hostname = GET_CHAR(args, "source");
     message = GET_CHAR(args, "message");
+
+    //TODO: workaround, find a better way to do this
+    if(message[0] == '#') {
+        new_msg = message + 1;
+    } else {
+        new_msg = message;
+    }
     uint32_t msg_len = GET_UINT32(args, "message_len");
     const char* data_id = GET_CHAR(args, "data_id");
     uint8_t cp_type = GET_UINT32(args, "cp_type");
@@ -112,7 +120,6 @@ amxd_status_t _logEvent(amxd_object_t* object,
     SAH_TRACEZ_INFO(ME, "New messsage: %s", message);
     SAH_TRACEZ_INFO(ME, "message_len: %d", msg_len);
     SAH_TRACEZ_INFO(ME, "CP type: %d", cp_type);
-
 
     col_conf_t* col;
     uint32_t ts = 0;
@@ -137,7 +144,7 @@ amxd_status_t _logEvent(amxd_object_t* object,
                         sprintf(topic, "%s/%s/%s/%d/%s/%s", base_topic, group, get_deviceinfo_serialnumber(), random_num, type_topic, dataid);
                         SAH_TRACEZ_INFO(ME, "Topic: %s", topic);
 
-                        tr181_mqtt_publish(cp_name, topic, message);
+                        tr181_mqtt_publish(cp_name, topic, new_msg);
                     }
                 } else {
                     SAH_TRACEZ_INFO(ME, "Not sending message. Disabled mode active");
@@ -145,7 +152,7 @@ amxd_status_t _logEvent(amxd_object_t* object,
             }
             if((cp_type == ALL_T) || (cp_type == FILE_T)) {
                 if(agent_get_ahdcpfile_enables(col)) {
-                    file_based_update(col, message, msg_len);
+                    file_based_update(col, new_msg, msg_len);
                 } else {
                     SAH_TRACEZ_INFO(ME, "Not writing message. Disabled mode active");
                 }

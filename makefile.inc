@@ -45,5 +45,6 @@ DOCDIR ?= $(PREFIX)share/doc/datacollect-agent
 PROCMONDIR ?= $(PREFIX)lib/processmonitor/scripts
 
 # default config options
-CONFIG_SAH_DATACOLLECT_AGENT_ORDER ?= 95
+CONFIG_SAH_DATACOLLECT_AGENT_START_ORDER ?= 95
+CONFIG_SAH_DATACOLLECT_AGENT_STOP_ORDER ?= 05
 CONFIG_SAH_DATACOLLECT_PERSIST_PATH ?= /etc/config/datacollect/agent
