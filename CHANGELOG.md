@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.8.3 - 2025-07-10(09:30:52 +0000)
+
+### Other
+
+- - [Prpl][agent] - Add deviceinfo in header of log file
+- [AppAmor][datacollect-agent] AppAmor profile should be created for datacollect-agent
+
 ## Release v1.8.2 - 2025-06-27(12:51:25 +0000)
 
 ### Other

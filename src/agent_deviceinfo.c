@@ -95,6 +95,13 @@ static void dc_agent_deviceinfo_get(void) {
     amxb_get(ctx, "NetModel.Intf.ethLink-bridge_lan.", 0, &ret, 5);
     dc_agent_deviceinfo_update(&deviceinfo.mac_address, GETP_CHAR(&ret, "0.0.MACAddress"));
 
+    // get self device from gmap
+    amxb_get(ctx, "Devices.Device.1.", 0, &ret, 5);
+    dc_agent_deviceinfo_update(&deviceinfo.device_type, GETP_CHAR(&ret, "0.0.Name"));
+
+    // TODO
+    dc_agent_deviceinfo_update(&deviceinfo.time_zone, "Europe/Paris");
+
     SAH_TRACEZ_INFO(ME, "SerialNumber = %s", deviceinfo.serial_number);
     SAH_TRACEZ_INFO(ME, "SoftwareVersion = %s", deviceinfo.sw_version);
     SAH_TRACEZ_INFO(ME, "Manufacturer = %s", deviceinfo.manufacturer);
@@ -102,6 +109,8 @@ static void dc_agent_deviceinfo_get(void) {
     SAH_TRACEZ_INFO(ME, "IPv4Adress = %s", deviceinfo.ip_v4);
     SAH_TRACEZ_INFO(ME, "IPv6Adress = %s", deviceinfo.ip_v6);
     SAH_TRACEZ_INFO(ME, "MACAddress = %s", deviceinfo.mac_address);
+    SAH_TRACEZ_INFO(ME, "DeviceType = %s", deviceinfo.device_type);
+    SAH_TRACEZ_INFO(ME, "TimeZone = %s", deviceinfo.time_zone);
 
     amxc_var_clean(&ret);
 }
@@ -148,4 +157,8 @@ void dc_agent_deviceinfo_cleanup(void) {
 
 const char* get_deviceinfo_serialnumber(void) {
     return !deviceinfo.serial_number ? "" : deviceinfo.serial_number;
+}
+
+device_info_t* get_deviceinfo(void) {
+    return &deviceinfo;
 }

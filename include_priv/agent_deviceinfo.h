@@ -76,6 +76,7 @@ typedef struct _device_info_t {
 void dc_agent_deviceinfo_init(void);
 void dc_agent_deviceinfo_cleanup(void);
 const char* get_deviceinfo_serialnumber(void);
+device_info_t* get_deviceinfo(void);
 
 #ifdef __cplusplus
 }

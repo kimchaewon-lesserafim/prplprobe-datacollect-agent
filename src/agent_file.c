@@ -130,6 +130,59 @@ static bool agent_file_transfer_cb(ftx_request_t* req, void* userdata) {
     return true;
 }
 
+static void agent_file_add_header(col_conf_t* col) {
+    char filename[256];
+
+    if(col->lcm_based) {
+        sprintf(filename, "%s/%s/%s/%s", LCM_CONTAINER_PATH, col->hostname, BASE_PATH, FILE_NAME);
+    } else {
+        sprintf(filename, "%s/%s", BASE_PATH, FILE_NAME);
+    }
+
+    device_info_t* devinfo = get_deviceinfo();
+
+    char deviceinfo_header[1024];
+    sprintf(deviceinfo_header, "DeviceInfo, %s %s, %s, %s, %s, %s, %s, %s", devinfo->manufacturer, devinfo->product_class, devinfo->serial_number, devinfo->mac_address, devinfo->sw_version, devinfo->ip_v4, devinfo->device_type, devinfo->time_zone);
+
+    FILE* original = fopen(filename, "r");
+    if(!original) {
+        SAH_TRACEZ_ERROR(ME, "Failed to open original file");
+        goto exit;
+    }
+
+    // Create a temporary file
+    char temp_filename[512];
+    snprintf(temp_filename, sizeof(temp_filename), "%s.tmp", filename);
+    FILE* temp = fopen(temp_filename, "w");
+    if(!temp) {
+        SAH_TRACEZ_ERROR(ME, "Failed to open temp file");
+        fclose(original);
+        goto exit;
+    }
+
+    // Write the new line to the temp file
+    fprintf(temp, "%s\n", deviceinfo_header);
+
+    char buffer[1024];
+    while(fgets(buffer, sizeof(buffer), original) != NULL) {
+        fputs(buffer, temp);
+    }
+
+    fclose(original);
+    fclose(temp);
+
+    // Replace the original file with the temp file
+    if(remove(filename) != 0) {
+        SAH_TRACEZ_ERROR(ME, "Failed to remove original file");
+        goto exit;
+    }
+    if(rename(temp_filename, filename) != 0) {
+        SAH_TRACEZ_ERROR(ME, "Failed to rename temp file");
+    }
+
+exit:;
+}
+
 void agent_file_transfer(col_conf_t* col) {
     SAH_TRACEZ_INFO(ME, "Col %s: File transfer", col->name);
 
@@ -154,7 +207,10 @@ void agent_file_transfer(col_conf_t* col) {
     const char* dev_sn = get_deviceinfo_serialnumber();
     if(dev_sn && strcmp(dev_sn, "")) {   // if different of empty string
         time_t now = time(NULL);
-        sprintf(file_name, "datacollect_%s_%s_%lu.txt", dev_sn, col->hostname, (unsigned long) now);
+        //sprintf(file_name, "datacollect_%s_%s_%lu.txt", dev_sn, col->hostname, (unsigned long) now);
+        char timestampString[32];
+        strftime(timestampString, sizeof(timestampString), "%Y%m%d_%H%M%S", localtime(&now));
+        sprintf(file_name, "%s_%s_probe_log.txt", timestampString, dev_sn);
 
         if(col->lcm_based) {
             // add SN, UUID and current timestamp to file name
@@ -186,7 +242,7 @@ void agent_file_transfer(col_conf_t* col) {
     when_failed_trace(ftx_request_set_target_file(request, new_file_name), fail, ERROR, "There is no such file.");
     when_failed_trace(ftx_request_set_max_transfer_time(request, 600), fail, ERROR, "Could not allocate memory.");
     when_failed_trace(ftx_request_set_data(request, strdup(new_file_name)), fail, ERROR, "Could not set userdata.");
-    when_failed_trace(ftx_request_set_upload_method(request, ftx_upload_method_post), fail, ERROR, "Could not set HTTP method.");
+    when_failed_trace(ftx_request_set_upload_method(request, ftx_upload_method_put), fail, ERROR, "Could not set HTTP method.");
     when_failed_trace(ftx_request_set_http_multipart_form_data(request, "file", file_name, "application/octet-stream"), fail, ERROR, "Could not set HTTP multipart.");
 
     if(col->file_ahdcp_url && (strstr(col->file_ahdcp_url, "https://") != NULL)) {
@@ -276,6 +332,7 @@ static void agent_file_write(col_conf_t* col, const char* msg, uint32_t msg_len)
         amxp_timer_start(col->file_wait_timer, file_wait_interval * 1000);
 
         // send file
+        agent_file_add_header(col);
         agent_file_transfer(col);
         agent_dm_update_status(col->ahdcpfile_obj, "Stopped");
         update_dm_ahdcpfile_automaticstops(col, "File max size reached");
